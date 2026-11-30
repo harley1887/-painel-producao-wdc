@@ -142,31 +142,32 @@
       var x = por[li];
       if (!x) { var v = mk('div', 'lt vazia'); var t0 = mk('div', 't'); t0.append(mk('span', '', 'Linha ' + pad(li))); v.append(t0, mk('div', '', 'Sem OP em produção no momento')); return v; }
       var c = mk('div', 'lt' + (x.par ? ' par' : ''));
-      var t = mk('div', 't'); t.append(mk('span', '', 'Linha ' + pad(li)), mk('span', 'st', x.par ? 'Parado' : (infoPed(x.data, x.linha, x.cod, x.ped, x.qtd).ped ? 'Produzindo P/ Pedido' : 'Produzindo P/ Estoque')));
+      var t = mk('div', 't'); t.append(mk('span', '', 'Linha ' + pad(li)), mk('span', 'st', x.par ? 'Parado' : (infoPed(x.data, x.linha, x.cod, x.ped, x.qtd, x.op).ped ? 'Produzindo P/ Pedido' : 'Produzindo P/ Estoque')));
       var a = toMin(x.ini), dec = a != null && nm >= a ? nm - a : null, prev = x.qtd && x.takt ? x.qtd * x.takt / 60 : null;
       var b = mk('div', 'bar'), i = mk('i'); if (dec != null && prev) { i.style.width = Math.min(100, dec / prev * 100) + '%'; if (dec > prev) i.className = 'late'; } b.appendChild(i);
       var tm = mk('div', 'tm'); tm.append(mk('span', '', x.ini ? 'Início ' + x.ini + (dec != null ? ' · ' + hm(dec) : '') : 'Sem hora de início'), mk('span', '', prev ? 'previsto ' + hm(prev) : ''));
       var es = mk('div', 'cena'), est0 = mk('div', 'est'), gt = mk('div', 'gente'); est0.append(mk('div', 'cx'), mk('div', 'bt')); gt.innerHTML = '<svg class="boneco" viewBox="0 0 30 46" aria-hidden="true"><g class="cab"><circle cx="15" cy="8" r="5.5" fill="#e3b48c"/><path d="M9.5 7.2c.3-3.6 2.6-5.6 5.5-5.6s5.2 2 5.5 5.6c-1.6-1.4-3.4-2-5.5-2s-3.9.6-5.5 2z" fill="#3b2a20"/></g><rect class="be" x="3.6" y="15" width="4.2" height="13" rx="2.1" fill="#1677c8"/><rect class="bd" x="22.2" y="15" width="4.2" height="13" rx="2.1" fill="#1677c8"/><rect x="7.5" y="14" width="15" height="19" rx="3.5" fill="#1a8fd6"/><rect x="7.5" y="14" width="15" height="3" rx="1.5" fill="#1677c8"/><text x="15" y="26" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="5.2" font-weight="800" fill="#fff">WDC</text><rect x="9" y="33" width="5" height="12" rx="2" fill="#2b2f3a"/><rect x="16" y="33" width="5" height="12" rx="2" fill="#2b2f3a"/></svg>'.repeat(3); es.append(gt, est0); es.style.setProperty('--vel', Math.min(4, Math.max(1.2, (Number(x.takt) || 7) * 0.35)) + 's'); es.setAttribute('aria-hidden', 'true');
       c.append(t, mk('div', 'op', 'OP ' + x.op + ' · ' + nf.format(x.qtd || 0) + (Number(x.qtd) === 1 ? ' peça' : ' peças')), mk('div', 'ds', (x.cod || '') + (x.desc ? ' · ' + x.desc : '')), es, b, tm);
-      var ip = infoPed(x.data, x.linha, x.cod, x.ped, x.qtd); if (ip.ped) c.insertBefore(mk('div', 'ped', 'Pedido ' + ip.ped + (ip.tot ? ' · ' + (ip.aprox ? '≈ ' : '') + brl.format(ip.tot) : '') + (ip.vend ? ' · ' + ip.vend : '') + (x.cli ? ' · ' + x.cli : '')), c.children[2]);
+      var ip = infoPed(x.data, x.linha, x.cod, x.ped, x.qtd, x.op); if (ip.ped) c.insertBefore(mk('div', 'ped', 'Pedido ' + ip.ped + (ip.tot ? ' · ' + (ip.aprox ? '≈ ' : '') + brl.format(ip.tot) : '') + (ip.vend ? ' · ' + ip.vend : '') + (x.cli ? ' · ' + x.cli : '')), c.children[2]);
       if (x.par) c.appendChild(mk('div', 'pr', '● ' + x.par.mot + ' · há ' + Math.max(0, Math.round((Date.now() - x.par.t) / 60000)) + ' min'));
       return c;
     }));
   }
   setInterval(function(){ if ($('tela').classList.contains('on')) draw(); }, 30000);
   // dados do painel (programação, produção e PCP) para pedido, valor, vendedor e lançamentos futuros
-  var D = null, GER = '', PED = {}, VPC = {}, VCOD = {}, DESC = {}, LC = [], unsub2 = null;
+  var D = null, GER = '', PED = {}, PAP = {}, VPC = {}, VCOD = {}, DESC = {}, LC = [], unsub2 = null;
   var brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   var br = function(d){ return d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : ''; };
   function indexar(){
-    PED = {}; VPC = {}; VCOD = {}; DESC = {};
+    PED = {}; PAP = {}; VPC = {}; VCOD = {}; DESC = {};
+    (D.apont || []).forEach(function(r){ var pp = String(r.pedido || '').trim(); if (/^\d/.test(pp) && r.op) PAP[r.data + '|' + Number(r.linha) + '|' + String(r.op).trim()] = pp; });
     (D.producao || []).forEach(function(r){ if (r.produto) DESC[String(r.cod_pa)] = r.produto; if (/^\d/.test(String(r.pedido || ''))) PED[r.data + '|' + Number(r.linha) + '|' + r.cod_pa] = String(r.pedido); });
     (D.pcp || []).slice().sort(function(a, b){ return String(a.fim || a.inicio || '').localeCompare(String(b.fim || b.inicio || '')); }).forEach(function(r){
       var v = Number(r.vunit) || 0; if (!DESC[String(r.cod_pa)] && r.modelo) DESC[String(r.cod_pa)] = r.modelo;
       if (r.pedido) VPC[String(r.pedido) + '|' + r.cod_pa] = { vu: v, vend: r.vendedor || '' }; if (v > 0) VCOD[String(r.cod_pa)] = v; });
   }
-  function infoPed(data, linha, cod, hint, qtd){
-    var p = String(hint || '').trim(); if (!/^\d/.test(p)) p = PED[data + '|' + Number(linha) + '|' + cod] || '';
+  function infoPed(data, linha, cod, hint, qtd, op){
+    var p = String(hint || '').trim(); if (!/^\d/.test(p)) p = (op ? PAP[data + '|' + Number(linha) + '|' + String(op).trim()] : '') || PED[data + '|' + Number(linha) + '|' + cod] || '';
     if (!p) return { ped: '' };
     var o = VPC[p + '|' + cod], vu = o && o.vu > 0 ? o.vu : 0, aprox = false; if (!vu && VCOD[String(cod)]) { vu = VCOD[String(cod)]; aprox = true; }
     return { ped: p, vu: vu, aprox: aprox, tot: vu * (Number(qtd) || 0), vend: o ? o.vend : '' };
@@ -228,7 +229,7 @@
     var L = [];
     F.forEach(function(x){
       var r = x.r; if (r.data > ate) return;
-      var ip = infoPed(r.data, r.linha, r.cod_pa, '', r.qtd_prog), ds = DESC[String(r.cod_pa)] || '';
+      var ip = infoPed(r.data, r.linha, r.cod_pa, r.pedido, r.qtd_prog, r.op), ds = DESC[String(r.cod_pa)] || '';
       if (li && String(x.lin) !== li) return; if (tp === 'p' && !ip.ped) return; if (tp === 'e' && ip.ped) return;
       if (q && (String(r.op || '') + ' ' + (ip.ped || 'estoque') + ' ' + (ip.vend || '') + ' ' + r.cod_pa + ' ' + ds).toLowerCase().indexOf(q) < 0) return;
       x.ip = ip; x.ds = ds; L.push(x);

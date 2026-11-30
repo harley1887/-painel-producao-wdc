@@ -2417,7 +2417,7 @@ html,body{margin:0;background:#0b0b0f;}
     if (!r) { if (!manual) { ['mg-op', 'mg-cod', 'mg-qtd', 'mg-takt', 'mg-ped'].forEach((id) => { $(id).value = ''; }); $('mg-prod').textContent = ''; calc(); } return; }
     setManual(false);
     $('mg-op').value = r.op || ''; $('mg-cod').value = String(r.cod_pa || ''); $('mg-qtd').value = r.qtd_prog || '';
-    { const pr = dash.data('producao'); const hit = pr.status === 'ok' ? pr.data.find((x) => x.data === r.data && String(x.linha) === String(r.linha) && String(x.cod_pa) === String(r.cod_pa) && /^\d/.test(String(x.pedido || ''))) : null; $('mg-ped').value = hit ? String(hit.pedido) : ''; }
+    { const pr = dash.data('producao'); const hit = pr.status === 'ok' ? pr.data.find((x) => x.data === r.data && String(x.linha) === String(r.linha) && String(x.cod_pa) === String(r.cod_pa) && /^\d/.test(String(x.pedido || ''))) : null; $('mg-ped').value = /^\d/.test(String(r.pedido || '').trim()) ? String(r.pedido).trim() : hit ? String(hit.pedido) : ''; }
     setP(false); $('mg-cli').value = '';
     onCode();
     if (Number(r.takt_s) > 0) $('mg-takt').value = r.takt_s;
@@ -2463,6 +2463,19 @@ html,body{margin:0;background:#0b0b0f;}
       par: S.parOn ? { mot: S.parOn.mot, t: S.parOn.t } : null, parMin: parMin(), ali: $('mg-ali').value || '', int: $('mg-int').value || '', emb: $('mg-emb').value || '', ped: $('mg-ped').value.trim(), cli: S.personal ? $('mg-cli').value.trim() : '', por: FB.email, ts: Date.now() }).catch((e) => console.error(e));
   }
   function andDel(li, op) { if (!FB.and || !li) return; const cur = (window.WD_AND || []).find((x) => x._id === 'L' + li); if (cur && (!op || cur.op === op)) FB.and.doc('L' + li).delete().catch((e) => console.error(e)); }
+  // pedido e valor da OP em produção (pedido do formulário ou da planilha de produção; valor do PCP)
+  let ipRef = null; const IP = { ped: new Map(), pap: new Map(), vpc: new Map(), vcod: new Map() }; const brl2 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  function infoPed(x) {
+    const D = window.WD_DADOS || {};
+    if (D !== ipRef) { ipRef = D; IP.ped.clear(); IP.pap.clear(); IP.vpc.clear(); IP.vcod.clear();
+      (D.apont || []).forEach((r) => { if (/^\d/.test(String(r.pedido || '').trim()) && r.op) IP.pap.set(r.data + '|' + Number(r.linha) + '|' + String(r.op).trim(), String(r.pedido).trim()); });
+      (D.producao || []).forEach((r) => { if (/^\d/.test(String(r.pedido || ''))) IP.ped.set(r.data + '|' + Number(r.linha) + '|' + r.cod_pa, String(r.pedido)); });
+      [...(D.pcp || [])].sort((a, b) => String(a.fim || a.inicio || '').localeCompare(String(b.fim || b.inicio || ''))).forEach((r) => { const v = Number(r.vunit) || 0; if (v <= 0) return; if (r.pedido) IP.vpc.set(r.pedido + '|' + r.cod_pa, v); IP.vcod.set(String(r.cod_pa), v); }); }
+    let p = String(x.ped || '').trim(); if (!/^\d/.test(p)) p = IP.pap.get(x.data + '|' + Number(x.linha) + '|' + String(x.op || '').trim()) || IP.ped.get(x.data + '|' + Number(x.linha) + '|' + x.cod) || '';
+    if (!p) return { ped: '' };
+    let vu = IP.vpc.get(p + '|' + x.cod) || 0, aprox = false; if (!vu && IP.vcod.get(String(x.cod))) { vu = IP.vcod.get(String(x.cod)); aprox = true; }
+    return { ped: p, aprox, tot: vu * (Number(x.qtd) || 0) };
+  }
   function drawLive() {
     const box = $('mg-lv'); if (!box) return;
     const now = new Date(), nm = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
@@ -2473,14 +2486,14 @@ html,body{margin:0;background:#0b0b0f;}
     box.replaceChildren(...L.map((x) => {
       const c = document.createElement('div'); c.className = 'mg-lt' + (x.par ? ' par' : '');
       const el2 = (t, cl, tx) => { const e = document.createElement(t); if (cl) e.className = cl; if (tx != null) e.textContent = tx; return e; };
-      const t = el2('div', 't'); t.append(el2('span', '', 'Linha ' + pad(x.linha)), el2('span', 'st', x.par ? 'Parado' : 'Produzindo'));
+      const t = el2('div', 't'); t.append(el2('span', '', 'Linha ' + pad(x.linha)), el2('span', 'st', x.par ? 'Parado' : infoPed(x).ped ? 'Produzindo P/ Pedido' : 'Produzindo P/ Estoque'));
       const a = toMin(x.ini), dec = a != null && nm >= a ? nm - a : null, prev = x.qtd && x.takt ? x.qtd * x.takt / 60 : null;
       const b = el2('div', 'bar'), i = el2('i'); if (dec != null && prev) { i.style.width = Math.min(100, dec / prev * 100) + '%'; if (dec > prev) i.className = 'late'; } b.appendChild(i);
       const tm = el2('div', 'tm'); const hm = (m) => Math.floor(m / 60) + 'h' + pad(Math.floor(m % 60)); tm.append(el2('span', '', x.ini ? 'Início ' + x.ini + (dec != null ? ' · ' + hm(dec) : '') : 'Sem hora de início'), el2('span', '', prev ? 'prev. ' + hm(prev) : ''));
       const es = el2('div', 'cena'), est0 = el2('div', 'est'), gt = el2('div', 'gente'); est0.append(el2('div', 'cx'), el2('div', 'bt')); gt.innerHTML = '<svg class="boneco" viewBox="0 0 30 46" aria-hidden="true"><g class="cab"><circle cx="15" cy="8" r="5.5" fill="#e3b48c"/><path d="M9.5 7.2c.3-3.6 2.6-5.6 5.5-5.6s5.2 2 5.5 5.6c-1.6-1.4-3.4-2-5.5-2s-3.9.6-5.5 2z" fill="#3b2a20"/></g><rect class="be" x="3.6" y="15" width="4.2" height="13" rx="2.1" fill="#1677c8"/><rect class="bd" x="22.2" y="15" width="4.2" height="13" rx="2.1" fill="#1677c8"/><rect x="7.5" y="14" width="15" height="19" rx="3.5" fill="#1a8fd6"/><rect x="7.5" y="14" width="15" height="3" rx="1.5" fill="#1677c8"/><text x="15" y="26" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="5.2" font-weight="800" fill="#fff">WDC</text><rect x="9" y="33" width="5" height="12" rx="2" fill="#2b2f3a"/><rect x="16" y="33" width="5" height="12" rx="2" fill="#2b2f3a"/></svg>'.repeat(3); es.append(gt, est0); es.style.setProperty('--vel', Math.min(4, Math.max(1.2, (Number(x.takt) || 7) * 0.35)) + 's'); es.setAttribute('aria-hidden', 'true');
       c.append(t, el2('div', 'op', 'OP ' + x.op + ' · ' + nf.format(x.qtd || 0) + ' pç'), el2('div', 'ds', (x.cod || '') + (x.desc ? ' · ' + x.desc : '')), es, b, tm);
       if (x.par) c.appendChild(el2('div', 'pr', '● ' + x.par.mot + ' · há ' + Math.max(0, Math.round((Date.now() - x.par.t) / 60000)) + ' min'));
-      if (x.ped || x.cli) c.insertBefore(el2('div', 'ped', (x.ped ? 'Pedido ' + x.ped : '') + (x.ped && x.cli ? ' · ' : '') + (x.cli || '')), c.children[2]);
+      { const ip = infoPed(x); if (ip.ped) c.insertBefore(el2('div', 'ped', 'Pedido ' + ip.ped + (ip.tot ? ' · ' + (ip.aprox ? '≈ ' : '') + brl2.format(ip.tot) : '')), c.children[2]); }
       const eq = [x.ali, x.int, x.emb].filter(Boolean); if (eq.length) c.appendChild(el2('div', 'ds', eq.join(' · ')));
       c.title = 'Lançado por ' + String(x.por || '').split('@')[0];
       return c;
