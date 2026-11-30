@@ -2468,16 +2468,19 @@ html,body{margin:0;background:#0b0b0f;}
   }
   function andDel(li, op) { if (!FB.and || !li) return; const cur = (window.WD_AND || []).find((x) => x._id === 'L' + li); if (cur && (!op || cur.op === op)) FB.and.doc('L' + li).delete().catch((e) => console.error(e)); }
   // pedido e valor da OP em produção (pedido do formulário ou da planilha de produção; valor do PCP)
-  let ipRef = null; const IP = { ped: new Map(), pap: new Map(), vpc: new Map(), vcod: new Map() }; const brl2 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  let ipRef = null; const IP = { ped: new Map(), pap: new Map(), vpc: new Map(), vcod: new Map(), vop: new Map(), vpp: new Map() }; const brl2 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   function infoPed(x) {
     const D = window.WD_DADOS || {};
-    if (D !== ipRef) { ipRef = D; IP.ped.clear(); IP.pap.clear(); IP.vpc.clear(); IP.vcod.clear();
+    if (D !== ipRef) { ipRef = D; IP.ped.clear(); IP.pap.clear(); IP.vpc.clear(); IP.vcod.clear(); IP.vop.clear(); IP.vpp.clear();
+      (D.vendas || []).forEach((v) => { const o = { ped: String(v.ped), u: v.qtd > 0 ? v.valor / v.qtd : 0, vend: v.vend || '', cli: v.cli || '' }; if (v.op) IP.vop.set(String(v.op).trim(), o); IP.vpp.set(String(v.ped) + '|' + String(v.cod), o); });
       (D.apont || []).forEach((r) => { if (/^\d/.test(String(r.pedido || '').trim()) && r.op) IP.pap.set(r.data + '|' + Number(r.linha) + '|' + String(r.op).trim(), String(r.pedido).trim()); });
       (D.producao || []).forEach((r) => { if (/^\d/.test(String(r.pedido || ''))) IP.ped.set(r.data + '|' + Number(r.linha) + '|' + r.cod_pa, String(r.pedido)); });
       [...(D.pcp || [])].sort((a, b) => String(a.fim || a.inicio || '').localeCompare(String(b.fim || b.inicio || ''))).forEach((r) => { const v = Number(r.vunit) || 0; if (v <= 0) return; if (r.pedido) IP.vpc.set(r.pedido + '|' + r.cod_pa, v); IP.vcod.set(String(r.cod_pa), v); }); }
-    let p = String(x.ped || '').trim(); if (!/^\d/.test(p)) p = IP.pap.get(x.data + '|' + Number(x.linha) + '|' + String(x.op || '').trim()) || IP.ped.get(x.data + '|' + Number(x.linha) + '|' + x.cod) || '';
+    const bo = IP.vop.get(String(x.op || '').trim());
+    let p = String(x.ped || '').trim(); if (!/^\d/.test(p)) p = IP.pap.get(x.data + '|' + Number(x.linha) + '|' + String(x.op || '').trim()) || (bo ? bo.ped : '') || IP.ped.get(x.data + '|' + Number(x.linha) + '|' + x.cod) || '';
     if (!p) return { ped: '' };
-    let vu = IP.vpc.get(p + '|' + x.cod) || 0, aprox = false; if (!vu && IP.vcod.get(String(x.cod))) { vu = IP.vcod.get(String(x.cod)); aprox = true; }
+    const bl = (bo && bo.ped === p ? bo : null) || IP.vpp.get(p + '|' + x.cod);
+    let vu = bl && bl.u > 0 ? bl.u : (IP.vpc.get(p + '|' + x.cod) || 0), aprox = false; if (!vu && IP.vcod.get(String(x.cod))) { vu = IP.vcod.get(String(x.cod)); aprox = true; }
     return { ped: p, aprox, tot: vu * (Number(x.qtd) || 0) };
   }
 

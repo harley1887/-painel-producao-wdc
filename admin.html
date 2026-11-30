@@ -359,6 +359,8 @@ return { columns: ['id', 'grupo', 'modelo', 'cod_mp', 'cod_pa', 'qtd', 'status',
         if (!h.length) throw new Error('sem-hist');
         var mx = maxData(h);
         D.apont = h.concat(D.apont.filter(function(r){ return r.data > mx; })).map(function(r, i){ return Object.assign({}, r, { id: i + 1 }); });
+        // pedidos do Backlog (valor e vendedor) continuam os do último envio do Harley
+        if (velho.vendas) { D.vendas = velho.vendas; D.vendas_ger = velho.vendas_ger || ''; }
       });
     }).then(function(){
       if (!D.producao.length || !D.apont.length) throw new Error('vazio');
