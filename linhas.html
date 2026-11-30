@@ -42,7 +42,12 @@
 .tfim .ds { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tfim .fp { margin-left: auto; white-space: nowrap; font-weight: 700; color: #1ed99b; font-variant-numeric: tabular-nums; }
 .tfim .fp.late { color: #f87171; }
-.ped { display: inline-block; font-size: 11.5px; font-weight: 700; color: #fbbf24; background: rgba(251,191,36,.12); border-radius: 6px; padding: 2px 8px; justify-self: start; }
+.ped { display: grid; gap: 2px; font-size: 11.5px; color: #fbbf24; background: rgba(251,191,36,.10); border: 1px solid rgba(251,191,36,.25); border-radius: 8px; padding: 5px 9px; min-width: 0; }
+.ped b { font-weight: 800; }
+.ped .pv { color: #e6c46a; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ped .pv i { font-style: normal; color: #a3a8b5; font-weight: 500; }
+.st.estq { background: rgba(90,162,255,.15) !important; color: #6fb0ff !important; }
+.st.ser { background: rgba(167,139,250,.18) !important; color: #c4b5fd !important; }
 .est { position: relative; height: 30px; border-radius: 7px; overflow: hidden; background: #0e0e12; border: 1px solid #2a2a33; }
 .est .cx { position: absolute; left: 0; right: 0; top: 4px; height: 14px; background: repeating-linear-gradient(90deg, transparent 0 20px, #c8955a 20px 21px, #d9a86b 21px 33px, #c8955a 33px 34px, transparent 34px 56px); background-size: 56px 14px; animation: est-cx var(--vel, 2.4s) linear infinite; }
 .est .cx::after { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: repeating-linear-gradient(90deg, transparent 0 21px, rgba(0,0,0,.25) 21px 33px, transparent 33px 56px); background-size: 56px 2px; animation: inherit; }
@@ -117,7 +122,7 @@
         <select id="lc-lin" aria-label="Linha"><option value="">Todas as linhas</option><option value="1">Linha 01</option><option value="2">Linha 02</option><option value="3">Linha 03</option><option value="4">Linha 04</option></select>
         <select id="lc-tp" aria-label="Tipo"><option value="">Pedido e estoque</option><option value="p">Só pedidos</option><option value="e">Só estoque</option></select>
       </div>
-      <div class="lv-tw"><table class="lv-tb"><thead><tr><th>Programada</th><th>Linha</th><th>OP</th><th>Pedido</th><th class="n">Valor</th><th>Vendedor</th><th>Código</th><th>Descrição</th><th class="n">Qtd</th><th class="n">Tempo</th><th>Término previsto</th></tr></thead><tbody id="lc-tb"></tbody></table></div>
+      <div class="lv-tw"><table class="lv-tb"><thead><tr><th>Programada</th><th>Linha</th><th>OP</th><th>Tipo</th><th>Pedido</th><th class="n">Valor</th><th>Vendedor</th><th>Código</th><th>Descrição</th><th class="n">Qtd</th><th class="n">Tempo</th><th>Término previsto</th></tr></thead><tbody id="lc-tb"></tbody></table></div>
       <div class="lv-nota" id="lc-ger"></div>
     </section>
   </div>
@@ -161,13 +166,16 @@
       var x = por[li];
       if (!x) { var v = mk('div', 'lt vazia'); var t0 = mk('div', 't'); t0.append(mk('span', '', 'Linha ' + pad(li))); v.append(t0, mk('div', '', 'Sem OP em produção no momento')); return v; }
       var c = mk('div', 'lt' + (x.par ? ' par' : ''));
-      var t = mk('div', 't'); t.append(mk('span', '', 'Linha ' + pad(li)), mk('span', 'st', x.par ? 'Parado' : (infoPed(x.data, x.linha, x.cod, x.ped, x.qtd, x.op).ped ? 'Produzindo P/ Pedido' : 'Produzindo P/ Estoque')));
+      var t = mk('div', 't'); t.append(mk('span', '', 'Linha ' + pad(li)), (function(){ var ip0 = infoPed(x.data, x.linha, x.cod, x.ped, x.qtd, x.op), sg = ehSerig(x.data, x.linha, x.cod, x.desc, x.pers || x.cli); return mk('span', 'st' + (x.par ? '' : sg ? ' ser' : ip0.ped ? '' : ' estq'), x.par ? 'Parado' : sg ? 'Serigrafia P/ Pedido' : ip0.ped ? 'Produzindo P/ Pedido' : 'Produzindo P/ Estoque'); })());
       var a = toMin(x.ini), dec = a != null && nm >= a ? nm - a - (a < 720 ? Math.max(0, Math.min(nm, 780) - 720) : 0) : null, prev = x.qtd && x.takt ? x.qtd * x.takt / 60 : null;
       var b = mk('div', 'bar'), i = mk('i'); if (dec != null && prev) { i.style.width = Math.min(100, dec / prev * 100) + '%'; if (dec > prev) i.className = 'late'; } b.appendChild(i);
       var tm = mk('div', 'tm'); tm.append(mk('span', '', x.ini ? 'Início ' + x.ini + (dec != null ? ' · ' + hm(dec) : '') : 'Sem hora de início'), mk('span', '', prev ? 'previsto ' + hm(prev) : ''));
       var es = mk('div', 'cena'), est0 = mk('div', 'est'), gt = mk('div', 'gente'); est0.append(mk('div', 'cx'), mk('div', 'bt')); gt.innerHTML = '<svg class="boneco" viewBox="0 0 30 46" aria-hidden="true"><g class="cab"><circle cx="15" cy="8" r="5.5" fill="#e3b48c"/><path d="M9.5 7.2c.3-3.6 2.6-5.6 5.5-5.6s5.2 2 5.5 5.6c-1.6-1.4-3.4-2-5.5-2s-3.9.6-5.5 2z" fill="#3b2a20"/></g><rect class="be" x="3.6" y="15" width="4.2" height="13" rx="2.1" fill="#1677c8"/><rect class="bd" x="22.2" y="15" width="4.2" height="13" rx="2.1" fill="#1677c8"/><rect x="7.5" y="14" width="15" height="19" rx="3.5" fill="#1a8fd6"/><rect x="7.5" y="14" width="15" height="3" rx="1.5" fill="#1677c8"/><text x="15" y="26" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="5.2" font-weight="800" fill="#fff">WDC</text><rect x="9" y="33" width="5" height="12" rx="2" fill="#2b2f3a"/><rect x="16" y="33" width="5" height="12" rx="2" fill="#2b2f3a"/></svg>'.repeat(3); es.append(gt, est0); es.style.setProperty('--vel', Math.min(4, Math.max(1.2, (Number(x.takt) || 7) * 0.35)) + 's'); es.setAttribute('aria-hidden', 'true');
       c.append(t, mk('div', 'op', 'OP ' + x.op + ' · ' + nf.format(x.qtd || 0) + (Number(x.qtd) === 1 ? ' peça' : ' peças')), mk('div', 'ds', (x.cod || '') + (x.desc ? ' · ' + x.desc : '')), es, b, tm);
-      var ip = infoPed(x.data, x.linha, x.cod, x.ped, x.qtd, x.op); if (ip.ped) c.insertBefore(mk('div', 'ped', 'Pedido ' + ip.ped + (ip.tot ? ' · ' + (ip.aprox ? '≈ ' : '') + brl.format(ip.tot) : '') + (ip.vend ? ' · ' + ip.vend : '') + ((ip.cli || x.cli) ? ' · ' + (ip.cli || x.cli) : '')), c.children[2]);
+      var ip = infoPed(x.data, x.linha, x.cod, x.ped, x.qtd, x.op); if (ip.ped) { var pd = mk('div', 'ped'), l1 = mk('div'); l1.append(mk('b', '', 'Pedido ' + ip.ped), document.createTextNode(ip.tot ? ' · ' + (ip.aprox ? '≈ ' : '') + brl.format(ip.tot) : '')); pd.appendChild(l1);
+        if (ip.vend) { var l2 = mk('div', 'pv'); l2.append(mk('i', '', 'Vendedor '), document.createTextNode(nomeBonito(ip.vend))); pd.appendChild(l2); }
+        var cl = ip.cli || x.cli; if (cl) { var l3 = mk('div', 'pv'); l3.append(mk('i', '', 'Cliente '), document.createTextNode(nomeBonito(cl))); l3.title = cl; pd.appendChild(l3); }
+        c.insertBefore(pd, c.children[2]); }
       var fp = fimPrevisto(x.ini, prev); if (fp) { var atras = fp.dias === 0 && nm > fp.min; var rw = mk('div', 'tfim'); rw.append(mk('span', '', ''), mk('span', 'fp' + (atras ? ' late' : ''), (atras ? 'atrasada · ' : 'termina ') + fp.txt)); c.appendChild(rw); }
       if (x.par) c.appendChild(mk('div', 'pr', '● ' + x.par.mot + ' · há ' + Math.max(0, Math.round((Date.now() - x.par.t) / 60000)) + ' min'));
       return c;
@@ -175,11 +183,13 @@
   }
   setInterval(function(){ if ($('tela').classList.contains('on')) draw(); }, 30000);
   // dados do painel (programação, produção e PCP) para pedido, valor, vendedor e lançamentos futuros
-  var D = null, GER = '', PED = {}, PAP = {}, VOP = {}, VPP = {}, VPC = {}, VCOD = {}, DESC = {}, LC = [], unsub2 = null;
+  var D = null, GER = '', PED = {}, PAP = {}, VOP = {}, VPP = {}, PERS = {}, PCOD = {}, VPC = {}, VCOD = {}, DESC = {}, LC = [], unsub2 = null;
   var brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   var br = function(d){ return d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : ''; };
   function indexar(){
-    PED = {}; PAP = {}; VOP = {}; VPP = {}; VPC = {}; VCOD = {}; DESC = {};
+    PED = {}; PAP = {}; VOP = {}; VPP = {}; PERS = {}; PCOD = {}; VPC = {}; VCOD = {}; DESC = {};
+    (D.producao || []).forEach(function(r){ if (/PERSONALIZ/i.test(String(r.fabricante || r.fab_planilha || ''))) PERS[r.data + '|' + Number(r.linha) + '|' + r.cod_pa] = 1; });
+    (D.pcp || []).forEach(function(r){ if (r.cod_pa) PCOD[String(r.cod_pa)] = 1; });
     (D.vendas || []).forEach(function(v){ var o = { ped: String(v.ped), u: v.qtd > 0 ? v.valor / v.qtd : 0, vend: v.vend || '', cli: v.cli || '' }; if (v.op) VOP[String(v.op).trim()] = o; VPP[String(v.ped) + '|' + String(v.cod)] = o; });
     (D.apont || []).forEach(function(r){ var pp = String(r.pedido || '').trim(); if (/^\d/.test(pp) && r.op) PAP[r.data + '|' + Number(r.linha) + '|' + String(r.op).trim()] = pp; });
     (D.producao || []).forEach(function(r){ if (r.produto) DESC[String(r.cod_pa)] = r.produto; if (/^\d/.test(String(r.pedido || ''))) PED[r.data + '|' + Number(r.linha) + '|' + r.cod_pa] = String(r.pedido); });
@@ -187,6 +197,8 @@
       var v = Number(r.vunit) || 0; if (!DESC[String(r.cod_pa)] && r.modelo) DESC[String(r.cod_pa)] = r.modelo;
       if (r.pedido) VPC[String(r.pedido) + '|' + r.cod_pa] = { vu: v, vend: r.vendedor || '' }; if (v > 0) VCOD[String(r.cod_pa)] = v; });
   }
+  function nomeBonito(n){ return String(n || '').toLowerCase().replace(/(^|\s)\S/g, function(c){ return c.toUpperCase(); }).replace(/\b(De|Da|Do|Dos|Das|E)\b/g, function(w){ return w.toLowerCase(); }); }
+  function ehSerig(data, linha, cod, desc, pers){ return !!(pers || PERS[data + '|' + Number(linha) + '|' + cod] || PCOD[String(cod)] || /SERIGRAF|PERSONALIZ/i.test(String(desc || ''))); }
   function infoPed(data, linha, cod, hint, qtd, op){
     var bo = op ? VOP[String(op).trim()] : null;
     var p = String(hint || '').trim(); if (!/^\d/.test(p)) p = (op ? PAP[data + '|' + Number(linha) + '|' + String(op).trim()] : '') || (bo ? bo.ped : '') || PED[data + '|' + Number(linha) + '|' + cod] || '';
@@ -229,7 +241,7 @@
   // lançamentos futuros: OPs programadas que ainda não entraram na linha
   function lista(){
     var tb = $('lc-tb');
-    if (!D) { var t1 = mk('tr'), c1 = mk('td', '', 'Carregando a programação…'); c1.colSpan = 11; c1.style.color = '#8f94a3'; t1.appendChild(c1); tb.replaceChildren(t1); return; }
+    if (!D) { var t1 = mk('tr'), c1 = mk('td', '', 'Carregando a programação…'); c1.colSpan = 12; c1.style.color = '#8f94a3'; t1.appendChild(c1); tb.replaceChildren(t1); return; }
     var h = hoje(), dias = Number($('lc-per').value), d1 = new Date(Date.now() + dias * 864e5), ate = dias >= 999 ? '9999' : d1.getFullYear() + '-' + pad(d1.getMonth() + 1) + '-' + pad(d1.getDate());
     var q = $('lc-op').value.trim().toLowerCase(), li = $('lc-lin').value, tp = $('lc-tp').value;
     var feito = {}; LC.forEach(function(r){ if (r.fim) feito[r.data + '|' + Number(r.linha) + '|' + String(r.op).trim()] = 1; });
@@ -261,13 +273,14 @@
     var pecas = 0, tot = 0, np = 0; L.forEach(function(x){ pecas += Number(x.r.qtd_prog) || 0; if (x.ip.ped) { np++; tot += x.ip.tot || 0; } });
     $('lc-n').textContent = L.length + (L.length === 1 ? ' OP programada' : ' OPs programadas') + ' · ' + nf.format(pecas) + ' peças' + (np ? ' · ' + np + ' p/ pedido · ' + brl.format(tot) : '');
     $('lc-ger').textContent = GER ? 'Programação atualizada em ' + GER + (D.vendas_ger ? ' · valores e vendedores do Backlog de ' + D.vendas_ger : '') + '. Mostra só as OPs que ainda vão entrar na linha; quando a linha começa a OP ela sai daqui, e quando conclui sai do quadro. Previsão de término: soma o tempo previsto das OPs na fila de cada linha, de segunda a sexta, 08:00–12:00 e 13:00–17:00. Verde = termina no dia programado; amarelo = passa para outro dia.' : '';
-    if (!L.length) { var t0 = mk('tr'), c0 = mk('td', '', 'Nenhuma OP programada nesse período.'); c0.colSpan = 11; c0.style.color = '#8f94a3'; t0.appendChild(c0); tb.replaceChildren(t0); return; }
+    if (!L.length) { var t0 = mk('tr'), c0 = mk('td', '', 'Nenhuma OP programada nesse período.'); c0.colSpan = 12; c0.style.color = '#8f94a3'; t0.appendChild(c0); tb.replaceChildren(t0); return; }
     tb.replaceChildren.apply(tb, L.map(function(x){
       var r = x.r, ip = x.ip, tr = mk('tr'), td = function(t, c){ var e = mk('td', c, t); tr.appendChild(e); return e; };
       td(br(r.data)); td('L' + pad(r.linha)); td(r.op || '—');
-      var pc = td(ip.ped || 'Estoque'); if (ip.cli) pc.title = ip.cli; pc.style.color = ip.ped ? '#fbbf24' : '#8f94a3'; pc.style.fontWeight = ip.ped ? '600' : '';
+      var sg = ehSerig(r.data, r.linha, r.cod_pa, x.ds), tp0 = td(sg ? 'Serigrafia' : ip.ped ? 'Pedido' : 'Estoque'); tp0.style.color = sg ? '#c4b5fd' : ip.ped ? '#1ed99b' : '#6fb0ff'; tp0.style.fontWeight = '600';
+      var pc = td(ip.ped || '—'); if (ip.cli) pc.title = nomeBonito(ip.cli); pc.style.color = ip.ped ? '#fbbf24' : '#8f94a3'; pc.style.fontWeight = ip.ped ? '600' : '';
       var vt = td(ip.ped && ip.tot ? (ip.aprox ? '≈ ' : '') + brl.format(ip.tot) : '—', 'n'); if (ip.ped && ip.vu) vt.title = brl.format(ip.vu) + ' por peça' + (ip.aprox ? ' (último valor deste código)' : '');
-      td(ip.vend || '—'); td(r.cod_pa || ''); var d = td(x.ds || '—', 'ds'); d.title = x.ds;
+      td(ip.vend ? nomeBonito(ip.vend) : '—'); td(r.cod_pa || ''); var d = td(x.ds || '—', 'ds'); d.title = x.ds;
       td(nf.format(r.qtd_prog || 0), 'n'); td(x.prev ? hm(x.prev) : '—', 'n');
       var mesmo = isoDe(x.fim) === r.data, hojeF = isoDe(x.fim) === h;
       var pf = td((hojeF ? 'Hoje ' : ddmm(x.fim) + ' ') + hhmm(x.fim)); pf.title = 'Entra na linha ' + (isoDe(x.ini) === h ? 'hoje ' : ddmm(x.ini) + ' ') + hhmm(x.ini) + ' · termina ' + ddmm(x.fim) + ' ' + hhmm(x.fim);

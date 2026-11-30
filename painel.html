@@ -427,7 +427,12 @@ html,body{margin:0;background:#0b0b0f;}
 .tfim .ds { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tfim .fp { margin-left: auto; white-space: nowrap; font-weight: 700; color: #1ed99b; font-variant-numeric: tabular-nums; }
 .tfim .fp.late { color: #f87171; }
-.ped { display: inline-block; font-size: 11.5px; font-weight: 700; color: #fbbf24; background: rgba(251,191,36,.12); border-radius: 6px; padding: 2px 8px; justify-self: start; }
+.ped { display: grid; gap: 2px; font-size: 11.5px; color: #fbbf24; background: rgba(251,191,36,.10); border: 1px solid rgba(251,191,36,.25); border-radius: 8px; padding: 5px 9px; min-width: 0; }
+.ped b { font-weight: 800; }
+.ped .pv { color: #e6c46a; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ped .pv i { font-style: normal; color: #a3a8b5; font-weight: 500; }
+.st.estq { background: rgba(90,162,255,.15) !important; color: #6fb0ff !important; }
+.st.ser { background: rgba(167,139,250,.18) !important; color: #c4b5fd !important; }
 .est { position: relative; height: 30px; border-radius: 7px; overflow: hidden; background: #0e0e12; border: 1px solid #2a2a33; }
 .est .cx { position: absolute; left: 0; right: 0; top: 4px; height: 14px; background: repeating-linear-gradient(90deg, transparent 0 20px, #c8955a 20px 21px, #d9a86b 21px 33px, #c8955a 33px 34px, transparent 34px 56px); background-size: 56px 14px; animation: est-cx var(--vel, 2.4s) linear infinite; }
 .est .cx::after { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: repeating-linear-gradient(90deg, transparent 0 21px, rgba(0,0,0,.25) 21px 33px, transparent 33px 56px); background-size: 56px 2px; animation: inherit; }
@@ -2464,14 +2469,18 @@ html,body{margin:0;background:#0b0b0f;}
     if (!li || !op || $('mg-fim').value || dt !== hoje()) return;
     const cod = $('mg-cod').value.trim(), o = S.cods.get(cod);
     FB.and.doc('L' + li).set({ data: dt, linha: li, op, cod, desc: o ? o.desc : '', qtd: Math.round(Number($('mg-qtd').value)) || 0, takt: Number($('mg-takt').value) || 0, ini: $('mg-ini').value || '',
-      par: S.parOn ? { mot: S.parOn.mot, t: S.parOn.t } : null, parMin: parMin(), ali: $('mg-ali').value || '', int: $('mg-int').value || '', emb: $('mg-emb').value || '', ped: $('mg-ped').value.trim(), cli: S.personal ? $('mg-cli').value.trim() : '', por: FB.email, ts: Date.now() }).catch((e) => console.error(e));
+      par: S.parOn ? { mot: S.parOn.mot, t: S.parOn.t } : null, parMin: parMin(), ali: $('mg-ali').value || '', int: $('mg-int').value || '', emb: $('mg-emb').value || '', ped: $('mg-ped').value.trim(), cli: S.personal ? $('mg-cli').value.trim() : '', pers: !!S.personal, por: FB.email, ts: Date.now() }).catch((e) => console.error(e));
   }
   function andDel(li, op) { if (!FB.and || !li) return; const cur = (window.WD_AND || []).find((x) => x._id === 'L' + li); if (cur && (!op || cur.op === op)) FB.and.doc('L' + li).delete().catch((e) => console.error(e)); }
   // pedido e valor da OP em produção (pedido do formulário ou da planilha de produção; valor do PCP)
-  let ipRef = null; const IP = { ped: new Map(), pap: new Map(), vpc: new Map(), vcod: new Map(), vop: new Map(), vpp: new Map() }; const brl2 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  let ipRef = null; const IP = { ped: new Map(), pap: new Map(), vpc: new Map(), vcod: new Map(), vop: new Map(), vpp: new Map(), pers: new Set(), pcod: new Set() }; const brl2 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  function nomeBonito(n) { return String(n || '').toLowerCase().replace(/(^|\s)\S/g, function(c){ return c.toUpperCase(); }).replace(/\b(De|Da|Do|Dos|Das|E)\b/g, function(w){ return w.toLowerCase(); }); }
+  const ehSerig = (x) => !!(x.pers || x.cli || IP.pers.has(x.data + '|' + Number(x.linha) + '|' + x.cod) || IP.pcod.has(String(x.cod)) || /SERIGRAF|PERSONALIZ/i.test(String(x.desc || '')));
   function infoPed(x) {
     const D = window.WD_DADOS || {};
-    if (D !== ipRef) { ipRef = D; IP.ped.clear(); IP.pap.clear(); IP.vpc.clear(); IP.vcod.clear(); IP.vop.clear(); IP.vpp.clear();
+    if (D !== ipRef) { ipRef = D; IP.ped.clear(); IP.pap.clear(); IP.vpc.clear(); IP.vcod.clear(); IP.vop.clear(); IP.vpp.clear(); IP.pers.clear(); IP.pcod.clear();
+      (D.producao || []).forEach((r) => { if (/PERSONALIZ/i.test(String(r.fabricante || r.fab_planilha || ''))) IP.pers.add(r.data + '|' + Number(r.linha) + '|' + r.cod_pa); });
+      (D.pcp || []).forEach((r) => { if (r.cod_pa) IP.pcod.add(String(r.cod_pa)); });
       (D.vendas || []).forEach((v) => { const o = { ped: String(v.ped), u: v.qtd > 0 ? v.valor / v.qtd : 0, vend: v.vend || '', cli: v.cli || '' }; if (v.op) IP.vop.set(String(v.op).trim(), o); IP.vpp.set(String(v.ped) + '|' + String(v.cod), o); });
       (D.apont || []).forEach((r) => { if (/^\d/.test(String(r.pedido || '').trim()) && r.op) IP.pap.set(r.data + '|' + Number(r.linha) + '|' + String(r.op).trim(), String(r.pedido).trim()); });
       (D.producao || []).forEach((r) => { if (/^\d/.test(String(r.pedido || ''))) IP.ped.set(r.data + '|' + Number(r.linha) + '|' + r.cod_pa, String(r.pedido)); });
@@ -2481,7 +2490,7 @@ html,body{margin:0;background:#0b0b0f;}
     if (!p) return { ped: '' };
     const bl = (bo && bo.ped === p ? bo : null) || IP.vpp.get(p + '|' + x.cod);
     let vu = bl && bl.u > 0 ? bl.u : (IP.vpc.get(p + '|' + x.cod) || 0), aprox = false; if (!vu && IP.vcod.get(String(x.cod))) { vu = IP.vcod.get(String(x.cod)); aprox = true; }
-    return { ped: p, aprox, tot: vu * (Number(x.qtd) || 0) };
+    return { ped: p, aprox, tot: vu * (Number(x.qtd) || 0), vend: bl ? bl.vend : '', cli: (bl ? bl.cli : '') || x.cli || '' };
   }
 
   // término previsto: soma o tempo previsto a partir do início, só no horário de trabalho (seg–sex, 08–12 e 13–17)
@@ -2508,14 +2517,17 @@ html,body{margin:0;background:#0b0b0f;}
     box.replaceChildren(...L.map((x) => {
       const c = document.createElement('div'); c.className = 'mg-lt' + (x.par ? ' par' : '');
       const el2 = (t, cl, tx) => { const e = document.createElement(t); if (cl) e.className = cl; if (tx != null) e.textContent = tx; return e; };
-      const t = el2('div', 't'); t.append(el2('span', '', 'Linha ' + pad(x.linha)), el2('span', 'st', x.par ? 'Parado' : infoPed(x).ped ? 'Produzindo P/ Pedido' : 'Produzindo P/ Estoque'));
+      const t = el2('div', 't'); t.append(el2('span', '', 'Linha ' + pad(x.linha)), (() => { const ip0 = infoPed(x), sg = ehSerig(x); return el2('span', 'st' + (x.par ? '' : sg ? ' ser' : ip0.ped ? '' : ' estq'), x.par ? 'Parado' : sg ? 'Serigrafia P/ Pedido' : ip0.ped ? 'Produzindo P/ Pedido' : 'Produzindo P/ Estoque'); })());
       const a = toMin(x.ini), dec = a != null && nm >= a ? nm - a - (a < 720 ? Math.max(0, Math.min(nm, 780) - 720) : 0) : null, prev = x.qtd && x.takt ? x.qtd * x.takt / 60 : null;
       const b = el2('div', 'bar'), i = el2('i'); if (dec != null && prev) { i.style.width = Math.min(100, dec / prev * 100) + '%'; if (dec > prev) i.className = 'late'; } b.appendChild(i);
       const tm = el2('div', 'tm'); const hm = (m) => Math.floor(m / 60) + 'h' + pad(Math.floor(m % 60)); tm.append(el2('span', '', x.ini ? 'Início ' + x.ini + (dec != null ? ' · ' + hm(dec) : '') : 'Sem hora de início'), el2('span', '', prev ? 'prev. ' + hm(prev) : ''));
       const es = el2('div', 'cena'), est0 = el2('div', 'est'), gt = el2('div', 'gente'); est0.append(el2('div', 'cx'), el2('div', 'bt')); gt.innerHTML = '<svg class="boneco" viewBox="0 0 30 46" aria-hidden="true"><g class="cab"><circle cx="15" cy="8" r="5.5" fill="#e3b48c"/><path d="M9.5 7.2c.3-3.6 2.6-5.6 5.5-5.6s5.2 2 5.5 5.6c-1.6-1.4-3.4-2-5.5-2s-3.9.6-5.5 2z" fill="#3b2a20"/></g><rect class="be" x="3.6" y="15" width="4.2" height="13" rx="2.1" fill="#1677c8"/><rect class="bd" x="22.2" y="15" width="4.2" height="13" rx="2.1" fill="#1677c8"/><rect x="7.5" y="14" width="15" height="19" rx="3.5" fill="#1a8fd6"/><rect x="7.5" y="14" width="15" height="3" rx="1.5" fill="#1677c8"/><text x="15" y="26" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="5.2" font-weight="800" fill="#fff">WDC</text><rect x="9" y="33" width="5" height="12" rx="2" fill="#2b2f3a"/><rect x="16" y="33" width="5" height="12" rx="2" fill="#2b2f3a"/></svg>'.repeat(3); es.append(gt, est0); es.style.setProperty('--vel', Math.min(4, Math.max(1.2, (Number(x.takt) || 7) * 0.35)) + 's'); es.setAttribute('aria-hidden', 'true');
       c.append(t, el2('div', 'op', 'OP ' + x.op + ' · ' + nf.format(x.qtd || 0) + ' pç'), el2('div', 'ds', (x.cod || '') + (x.desc ? ' · ' + x.desc : '')), es, b, tm);
       if (x.par) c.appendChild(el2('div', 'pr', '● ' + x.par.mot + ' · há ' + Math.max(0, Math.round((Date.now() - x.par.t) / 60000)) + ' min'));
-      { const ip = infoPed(x); if (ip.ped) c.insertBefore(el2('div', 'ped', 'Pedido ' + ip.ped + (ip.tot ? ' · ' + (ip.aprox ? '≈ ' : '') + brl2.format(ip.tot) : '')), c.children[2]); }
+      { const ip = infoPed(x); if (ip.ped) { const pd = el2('div', 'ped'), l1 = el2('div'); l1.append(el2('b', '', 'Pedido ' + ip.ped), document.createTextNode(ip.tot ? ' · ' + (ip.aprox ? '≈ ' : '') + brl2.format(ip.tot) : '')); pd.appendChild(l1);
+        if (ip.vend) { const l2 = el2('div', 'pv'); l2.append(el2('i', '', 'Vendedor '), document.createTextNode(nomeBonito(ip.vend))); pd.appendChild(l2); }
+        if (ip.cli) { const l3 = el2('div', 'pv'); l3.append(el2('i', '', 'Cliente '), document.createTextNode(nomeBonito(ip.cli))); l3.title = ip.cli; pd.appendChild(l3); }
+        c.insertBefore(pd, c.children[2]); } }
       { const eq = [x.ali, x.int, x.emb].filter(Boolean), row = el2('div', 'tfim'); row.appendChild(el2('span', 'ds', eq.join(' · ')));
         const fp = fimPrevisto(x.ini, prev); if (fp) { const atras = fp.dias === 0 && nm > fp.min; const f = el2('span', 'fp' + (atras ? ' late' : ''), (atras ? 'atrasada · ' : 'termina ') + fp.txt); f.title = 'Término previsto: início + tempo previsto, no horário de trabalho (08–12 e 13–17)'; row.appendChild(f); }
         if (row.textContent) c.appendChild(row); }
