@@ -423,6 +423,8 @@ html,body{margin:0;background:#0b0b0f;}
 .mg-lt .tm { display: flex; justify-content: space-between; color: var(--muted); font-variant-numeric: tabular-nums; }
 .mg-lt .pr { color: #f87171; font-weight: 600; }
 .mg-lv .vz { color: var(--muted); font-size: 13px; padding: 14px 4px; }
+#fu-tbl td, #fu-tbl th { white-space: nowrap; }
+#fu-tbl td.fds { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 .tfim { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; }
 .tfim .ds { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tfim .fp { margin-left: auto; white-space: nowrap; font-weight: 700; color: #1ed99b; font-variant-numeric: tabular-nums; }
@@ -797,6 +799,17 @@ html,body{margin:0;background:#0b0b0f;}
       <div class="wd-card" id="mg-andw" hidden>
         <div class="wd-ct"><h2>OPs em andamento</h2><span class="wd-count">Clique para continuar e colocar a hora de fim</span></div>
         <div class="mg-and" id="mg-and"></div>
+      </div>
+      <div class="wd-card" id="mg-fut">
+        <div class="wd-ct"><h2>Lançamentos futuros (OPs programadas)</h2><span class="wd-count" id="fu-n"></span></div>
+        <div class="mg-fop" style="flex-wrap:wrap">
+          <input class="mg-in" id="fu-q" type="search" placeholder="Procurar OP, pedido, vendedor, código ou descrição" aria-label="Procurar" style="max-width:340px">
+          <select class="mg-in" id="fu-per" aria-label="Período" style="max-width:190px"><option value="0">Hoje</option><option value="7" selected>Próximos 7 dias</option><option value="999">Toda a programação</option></select>
+          <select class="mg-in" id="fu-lin" aria-label="Linha" style="max-width:160px"><option value="">Todas as linhas</option><option value="1">Linha 01</option><option value="2">Linha 02</option><option value="3">Linha 03</option><option value="4">Linha 04</option></select>
+          <select class="mg-in" id="fu-tp" aria-label="Tipo" style="max-width:190px"><option value="">Todos os tipos</option><option value="p">Pedido</option><option value="s">Serigrafia</option><option value="e">Estoque</option></select>
+        </div>
+        <div class="wd-tbl-wrap" style="max-height:420px;overflow:auto"><table class="wd-tbl" id="fu-tbl"><thead><tr><th>Programada</th><th>Linha</th><th>OP</th><th>Tipo</th><th>Pedido</th><th class="n">Valor</th><th>Vendedor</th><th>Código</th><th>Descrição</th><th class="n">Qtd</th><th class="n">Tempo</th><th>Término previsto</th></tr></thead><tbody id="fu-tb"></tbody></table></div>
+        <p class="wd-note" id="fu-nota"></p>
       </div>
       <div class="wd-card" id="mg-lista">
         <div class="wd-ct"><h2>Lançamentos salvos</h2><span class="wd-count" id="mg-count"></span></div>
@@ -2508,6 +2521,7 @@ html,body{margin:0;background:#0b0b0f;}
     return { txt: dias === 0 ? hh : (dias === 1 ? 'amanhã ' : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + ' ') + hh, min: m, dias: dias };
   }
   function drawLive() {
+    try { drawFut(); } catch (e) { console.error(e); }
     const box = $('mg-lv'); if (!box) return;
     const now = new Date(), nm = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
     const L = (window.WD_AND || []).filter((x) => x.data === hoje()).sort((a, b) => Number(a.linha) - Number(b.linha));
@@ -2536,6 +2550,60 @@ html,body{margin:0;background:#0b0b0f;}
     }));
   }
   setInterval(drawLive, 30000);
+  // Lançamentos futuros: OPs programadas que ainda não entraram na linha, com previsão de término
+  const TUR = [[480, 720], [780, 1020]];
+  function proxU(ms) { for (let g = 0; g < 30; g++) { const d = new Date(ms), dw = d.getDay(), m = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; if (dw !== 0 && dw !== 6) for (const t of TUR) { if (m < t[0]) return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, t[0]).getTime(); if (m < t[1]) return ms; } ms = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(); } return ms; }
+  function somaU(ms, min) { ms = proxU(ms); for (let g = 0; g < 400 && min > 0.01; g++) { const d = new Date(ms), m = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; let fimT = 0; for (const t of TUR) if (m >= t[0] && m < t[1]) fimT = t[1]; const cabe = fimT - m; if (min <= cabe) return ms + min * 60000; min -= cabe; ms = proxU(ms + cabe * 60000 + 1000); } return ms; }
+  const isoD = (ms) => { const d = new Date(ms); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const hmD = (ms) => { const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  const ddD = (ms) => { const d = new Date(ms); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1); };
+  let fuRef = null, FDESC = new Map();
+  function drawFut() {
+    const tb = $('fu-tb'); if (!tb) return;
+    const D = window.WD_DADOS || {}; if (!D.apont) { tb.replaceChildren(); return; }
+    if (D !== fuRef) { fuRef = D; FDESC = new Map(); (D.producao || []).forEach((r) => { if (r.produto) FDESC.set(String(r.cod_pa), r.produto); }); (D.pcp || []).forEach((r) => { if (r.modelo && !FDESC.has(String(r.cod_pa))) FDESC.set(String(r.cod_pa), r.modelo); }); }
+    const h = hoje(), dias = Number($('fu-per').value), d1 = new Date(Date.now() + dias * 864e5), ate = dias >= 999 ? '9999' : isoD(d1.getTime());
+    const q = $('fu-q').value.trim().toLowerCase(), li = $('fu-lin').value, tp = $('fu-tp').value;
+    const feito = new Set((S.rows || []).filter((r) => r.fim).map((r) => r.data + '|' + Number(r.linha) + '|' + String(r.op || '').trim()));
+    const agora = new Set((window.WD_AND || []).filter((x) => x.data === h).map((x) => Number(x.linha) + '|' + String(x.op || '').trim()));
+    const vistos = new Set(), F = [];
+    D.apont.forEach((r) => {
+      if (!r.data || r.data < h || r.fim) return; const op = String(r.op || '').trim(), lin = Number(r.linha); if (!op && !r.cod_pa) return;
+      const k = r.data + '|' + lin + '|' + op; if (feito.has(k) || vistos.has(k) || (r.data === h && agora.has(lin + '|' + op))) return; vistos.add(k);
+      F.push({ r, lin, prev: (Number(r.qtd_prog) || 0) * (Number(r.takt_s) || 0) / 60 });
+    });
+    const now = new Date(), nm = now.getHours() * 60 + now.getMinutes(), cur = {};
+    (window.WD_AND || []).forEach((x) => { if (x.data !== h) return; const a = toMin(x.ini), pv = x.qtd && x.takt ? x.qtd * x.takt / 60 : 0, dc = a != null && nm >= a ? nm - a - (a < 720 ? Math.max(0, Math.min(nm, 780) - 720) : 0) : 0; cur[Number(x.linha)] = somaU(Date.now(), Math.max(0, pv - dc)); });
+    F.sort((a, b) => a.lin - b.lin || a.r.data.localeCompare(b.r.data) || Number(a.r.id) - Number(b.r.id));
+    F.forEach((x) => { const i0 = new Date(Number(x.r.data.slice(0, 4)), Number(x.r.data.slice(5, 7)) - 1, Number(x.r.data.slice(8, 10)), 8, 0).getTime(); const st = proxU(Math.max(cur[x.lin] || Date.now(), i0, Date.now())); x.ini = st; x.fim = somaU(st, x.prev || 0); cur[x.lin] = x.fim; });
+    const L = [];
+    F.forEach((x) => {
+      const r = x.r; if (r.data > ate) return; if (li && String(x.lin) !== li) return;
+      const o = { data: r.data, linha: r.linha, cod: r.cod_pa, ped: r.pedido, qtd: r.qtd_prog, op: r.op, desc: FDESC.get(String(r.cod_pa)) || '' };
+      const ip = infoPed(o), sg = ehSerig(o), tipo = sg ? 's' : ip.ped ? 'p' : 'e'; if (tp && tp !== tipo) return;
+      if (q && (String(r.op || '') + ' ' + (ip.ped || '') + ' ' + (ip.vend || '') + ' ' + (ip.cli || '') + ' ' + r.cod_pa + ' ' + o.desc).toLowerCase().indexOf(q) < 0) return;
+      Object.assign(x, { ip, tipo, desc: o.desc }); L.push(x);
+    });
+    L.sort((a, b) => a.ini - b.ini || a.lin - b.lin);
+    let pc = 0, tot = 0, np = 0; L.forEach((x) => { pc += Number(x.r.qtd_prog) || 0; if (x.ip.ped) { np++; tot += x.ip.tot || 0; } });
+    $('fu-n').textContent = L.length + (L.length === 1 ? ' OP programada' : ' OPs programadas') + ' · ' + nf.format(pc) + ' peças' + (np ? ' · ' + np + ' p/ pedido · ' + brl2.format(tot) : '');
+    $('fu-nota').textContent = 'Programação de ' + (window.WD_GERADO || '—') + (D.vendas_ger ? ' · valores e vendedores do Backlog de ' + D.vendas_ger : '') + '. A OP sai daqui quando a linha começa (vai para Em produção) e some de vez quando é salva. Término previsto: fila de cada linha, seg–sex, 08–12 e 13–17. Verde = termina no dia programado; amarelo = passa para outro dia.';
+    if (!L.length) { const tr = document.createElement('tr'), c0 = document.createElement('td'); c0.colSpan = 12; c0.textContent = 'Nenhuma OP programada nesse período.'; c0.style.color = 'var(--muted)'; tr.appendChild(c0); tb.replaceChildren(tr); return; }
+    const TT = { s: ['Serigrafia', '#c4b5fd'], p: ['Pedido', '#1ed99b'], e: ['Estoque', '#6fb0ff'] };
+    tb.replaceChildren(...L.map((x) => {
+      const r = x.r, ip = x.ip, tr = document.createElement('tr'), td = (t, c) => { const e = document.createElement('td'); e.textContent = t; if (c) e.className = c; tr.appendChild(e); return e; };
+      td(br(r.data)); td('L' + pad(r.linha)); td(r.op || '—');
+      const tc = td(TT[x.tipo][0]); tc.style.color = TT[x.tipo][1]; tc.style.fontWeight = '600';
+      const pe = td(ip.ped || '—'); if (ip.ped) { pe.style.color = '#fbbf24'; pe.style.fontWeight = '600'; } if (ip.cli) pe.title = nomeBonito(ip.cli);
+      const vt = td(ip.ped && ip.tot ? (ip.aprox ? '≈ ' : '') + brl2.format(ip.tot) : '—', 'n');
+      td(ip.vend ? nomeBonito(ip.vend) : '—'); td(r.cod_pa || ''); const dd = td(x.desc || '—', 'fds'); dd.title = x.desc || '';
+      td(nf.format(r.qtd_prog || 0), 'n'); td(x.prev ? Math.floor(x.prev / 60) + 'h' + pad(Math.floor(x.prev % 60)) : '—', 'n');
+      const mesmo = isoD(x.fim) === r.data, pf = td((isoD(x.fim) === h ? 'Hoje ' : ddD(x.fim) + ' ') + hmD(x.fim)); pf.style.fontWeight = '600'; pf.style.color = mesmo ? '#1ed99b' : '#fbbf24'; pf.title = 'Entra na linha ' + ddD(x.ini) + ' ' + hmD(x.ini);
+      return tr;
+    }));
+  }
+  ['fu-q', 'fu-per', 'fu-lin', 'fu-tp'].forEach((id) => { $(id).addEventListener('input', drawFut); $(id).addEventListener('change', drawFut); });
+  setInterval(() => { if (!$('page-gerencial').hidden) drawFut(); }, 60000);
   function fillFrom(st) {
     restoring = true;
     open();
@@ -2679,6 +2747,7 @@ html,body{margin:0;background:#0b0b0f;}
   }
   document.querySelectorAll('#mg-tbl .wd-cf').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); if (!mPop.hidden && mPop.dataset.m === b.dataset.m) { mPop.hidden = true; return; } mOpen(b); }));
   function list() {
+    try { drawFut(); } catch (e) { console.error(e); }
     const tb = $('mg-tb'); tb.replaceChildren();
     const fq = ($('mg-fop').value || '').replace(/\s/g, ''), vis = S.rows.filter((r) => (!fq || String(r.op || '').replace(/\s/g, '').includes(fq)) && mfPass(r));
     const temF = fq || Object.values(MF).some(Boolean); document.querySelectorAll('#mg-tbl .wd-cf').forEach((b) => b.classList.toggle('on', !!MF[b.dataset.m]));
