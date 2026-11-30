@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Linhas em Produção · WDC Ilhéus</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="estilo.css">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="logo.js"></script>
+<style>
+#tela { display: none; min-height: 100vh; background: #0b0b0f; color: #ececf1; font-family: 'Inter', 'Segoe UI', Arial, sans-serif; padding: 24px 16px; box-sizing: border-box; }
+#tela.on { display: block; }
+.lv-wrap { max-width: 1200px; margin: 0 auto; display: grid; gap: 16px; }
+.lv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.lv-top img { height: 38px; }
+.lv-top h1 { margin: 0; font-size: 22px; display: flex; align-items: center; gap: 10px; }
+.lv-top h1 i { width: 11px; height: 11px; border-radius: 50%; background: #1ed99b; animation: pl 1.8s infinite; }
+@keyframes pl { 0% { box-shadow: 0 0 0 0 rgba(30,217,155,.55); } 70% { box-shadow: 0 0 0 9px rgba(30,217,155,0); } 100% { box-shadow: 0 0 0 0 rgba(30,217,155,0); } }
+.lv-sub { color: #8f94a3; font-size: 13px; }
+.lv-sair { font: inherit; font-size: 13px; color: #ececf1; background: #17171d; border: 1px solid #2a2a33; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+.lv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.lt { background: #17171d; border: 1px solid #2a2a33; border-left: 5px solid #1ed99b; border-radius: 12px; padding: 16px 18px; display: grid; gap: 8px; font-size: 14px; min-width: 0; }
+.lt.par { border-left-color: #f87171; }
+.lt .t { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 18px; }
+.lt .st { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: rgba(30,217,155,.15); color: #1ed99b; }
+.lt.par .st { background: rgba(248,113,113,.15); color: #f87171; }
+.lt .op { font-variant-numeric: tabular-nums; font-weight: 600; }
+.lt .ds { color: #8f94a3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lt .bar { height: 8px; background: #26262e; border-radius: 5px; overflow: hidden; }
+.lt .bar i { display: block; height: 100%; background: #1ed99b; border-radius: 5px; }
+.lt .bar i.late { background: #f87171; }
+.lt .tm { display: flex; justify-content: space-between; color: #8f94a3; font-size: 13px; font-variant-numeric: tabular-nums; }
+.lt .pr { color: #f87171; font-weight: 600; }
+.lt.vazia { border-left-color: #3d3d4a; color: #8f94a3; }
+.lv-nota { color: #8f94a3; font-size: 12px; }
+.lv-card { background: #17171d; border: 1px solid #2a2a33; border-radius: 14px; padding: 16px 18px; display: grid; gap: 12px; min-width: 0; }
+.lv-card .hd { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lv-card h2 { margin: 0; font-size: 17px; }
+.lv-ft { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.lv-ft input, .lv-ft select { font: inherit; font-size: 13px; color: #ececf1; background: #111116; border: 1px solid #2a2a33; border-radius: 8px; padding: 7px 10px; }
+.lv-ft input { min-width: 270px; }
+.lv-tw { overflow: auto; max-height: 60vh; }
+.lv-tb { width: 100%; border-collapse: collapse; font-size: 13px; }
+.lv-tb th { text-align: left; color: #8f94a3; font-weight: 600; padding: 8px 10px; border-bottom: 1px solid #2a2a33; position: sticky; top: 0; background: #17171d; white-space: nowrap; }
+.lv-tb td { padding: 8px 10px; border-bottom: 1px solid #22222a; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lv-tb td.ds { max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
+.lv-tb .n { text-align: right; }
+.lv-tb .ok { color: #1ed99b; font-weight: 600; }
+.lv-tb .fal { color: #fbbf24; font-weight: 600; }
+.lv-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 600; background: rgba(30,217,155,.15); color: #1ed99b; }
+.lv-pill.late { background: rgba(248,113,113,.15); color: #f87171; }
+.lv-tb .pr { color: #f87171; }
+</style>
+</head>
+<body>
+<div class="box" id="login">
+  <form class="card" id="f" onsubmit="return false">
+    <img class="logo" id="logo" alt="WDC Networks">
+    <h1>Linhas em Produção</h1>
+    <div class="sub">O que cada linha está produzindo agora</div>
+    <label>E-mail<input id="em" type="email" autocomplete="username" required></label>
+    <label>Senha<input id="pw" type="password" autocomplete="current-password" required></label>
+    <button id="bt" type="submit">Entrar</button>
+    <div class="msg" id="msg"></div>
+  </form>
+  <div class="rod">Esqueceu a senha? Fale com o Harley.</div>
+</div>
+<div id="tela">
+  <div class="lv-wrap">
+    <div class="lv-top">
+      <div style="display:flex;align-items:center;gap:14px"><img id="logo2" alt="WDC Networks"><div><h1><i aria-hidden="true"></i>Em produção</h1><div class="lv-sub" id="sub">Carregando…</div></div></div>
+      <button class="lv-sair" id="sair" type="button">Sair</button>
+    </div>
+    <div class="lv-grid" id="grid" aria-live="polite"></div>
+    <div class="lv-nota">Atualiza sozinho. Barra = tempo decorrido em relação ao tempo previsto da OP (vermelha quando passa do previsto).</div>
+    <section class="lv-card">
+      <div class="hd"><h2>Lançamentos salvos (OPs concluídas)</h2><span class="lv-sub" id="lc-n"></span></div>
+      <div class="lv-ft">
+        <input id="lc-op" type="search" inputmode="numeric" placeholder="Procurar OP, código ou descrição" aria-label="Procurar">
+        <select id="lc-per" aria-label="Período"><option value="0">Hoje</option><option value="7" selected>Últimos 7 dias</option><option value="30">Últimos 30 dias</option></select>
+        <select id="lc-lin" aria-label="Linha"><option value="">Todas as linhas</option><option value="1">Linha 01</option><option value="2">Linha 02</option><option value="3">Linha 03</option><option value="4">Linha 04</option></select>
+      </div>
+      <div class="lv-tw"><table class="lv-tb"><thead><tr><th>Data</th><th>Linha</th><th>OP</th><th>Código</th><th>Descrição</th><th class="n">Qtd</th><th class="n">Feito</th><th>Início</th><th>Fim</th><th class="n">Previsto</th><th class="n">Real</th><th>Paradas</th></tr></thead><tbody id="lc-tb"></tbody></table></div>
+    </section>
+  </div>
+</div>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  if (window.WD_LOGO) { $('logo').src = WD_LOGO; $('logo2').src = WD_LOGO; } else { $('logo').hidden = true; $('logo2').hidden = true; }
+  firebase.initializeApp(WD_FB);
+  var auth = firebase.auth(), db = firebase.firestore(), DATA = [], unsub = null;
+  function dizer(t, c){ $('msg').textContent = t; $('msg').className = 'msg ' + (c || ''); }
+  var pad = function(n){ return String(n).padStart(2, '0'); };
+  var hoje = function(){ var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  var toMin = function(t){ return /^\d{2}:\d{2}$/.test(t || '') ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3)) : null; };
+  var hm = function(m){ return Math.floor(m / 60) + 'h' + pad(Math.floor(m % 60)); };
+  var nf = new Intl.NumberFormat('pt-BR');
+  function mk(t, c, x){ var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function draw(){
+    var g = $('grid'), now = new Date(), nm = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+    var L = DATA.filter(function(x){ return x.data === hoje(); });
+    var por = {}; L.forEach(function(x){ por[String(Number(x.linha))] = x; });
+    var linhas = ['1', '2', '3', '4']; Object.keys(por).forEach(function(k){ if (linhas.indexOf(k) < 0) linhas.push(k); });
+    linhas.sort(function(a, b){ return a - b; });
+    $('sub').textContent = (L.length ? L.length + (L.length > 1 ? ' linhas produzindo' : ' linha produzindo') : 'Nenhuma linha produzindo agora') + ' · ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+    g.replaceChildren.apply(g, linhas.map(function(li){
+      var x = por[li];
+      if (!x) { var v = mk('div', 'lt vazia'); var t0 = mk('div', 't'); t0.append(mk('span', '', 'Linha ' + pad(li))); v.append(t0, mk('div', '', 'Sem OP em produção no momento')); return v; }
+      var c = mk('div', 'lt' + (x.par ? ' par' : ''));
+      var t = mk('div', 't'); t.append(mk('span', '', 'Linha ' + pad(li)), mk('span', 'st', x.par ? 'Parado' : 'Produzindo'));
+      var a = toMin(x.ini), dec = a != null && nm >= a ? nm - a : null, prev = x.qtd && x.takt ? x.qtd * x.takt / 60 : null;
+      var b = mk('div', 'bar'), i = mk('i'); if (dec != null && prev) { i.style.width = Math.min(100, dec / prev * 100) + '%'; if (dec > prev) i.className = 'late'; } b.appendChild(i);
+      var tm = mk('div', 'tm'); tm.append(mk('span', '', x.ini ? 'Início ' + x.ini + (dec != null ? ' · ' + hm(dec) : '') : 'Sem hora de início'), mk('span', '', prev ? 'previsto ' + hm(prev) : ''));
+      c.append(t, mk('div', 'op', 'OP ' + x.op + ' · ' + nf.format(x.qtd || 0) + ' peças'), mk('div', 'ds', (x.cod || '') + (x.desc ? ' · ' + x.desc : '')), b, tm);
+      if (x.par) c.appendChild(mk('div', 'pr', '● ' + x.par.mot + ' · há ' + Math.max(0, Math.round((Date.now() - x.par.t) / 60000)) + ' min'));
+      return c;
+    }));
+  }
+  setInterval(function(){ if ($('tela').classList.contains('on')) draw(); }, 30000);
+  // lançamentos salvos (OPs concluídas), sem nomes da equipe
+  var LC = [], unsub2 = null;
+  var br = function(d){ return d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : ''; };
+  var hms = function(m){ if (m == null || !isFinite(m)) return '—'; var s = Math.round(m * 60); return pad(Math.floor(s / 3600)) + ':' + pad(Math.floor(s % 3600 / 60)) + ':' + pad(s % 60); };
+  function lista(){
+    var dias = Number($('lc-per').value), d0 = new Date(Date.now() - dias * 864e5), de = d0.getFullYear() + '-' + pad(d0.getMonth() + 1) + '-' + pad(d0.getDate());
+    var q = $('lc-op').value.trim().toLowerCase(), li = $('lc-lin').value;
+    var L = LC.filter(function(r){ return r.data >= de && (!li || String(Number(r.linha)) === li) && (!q || (String(r.op || '') + ' ' + (r.cod || '') + ' ' + (r.desc || '')).toLowerCase().indexOf(q) >= 0); });
+    var pecas = L.reduce(function(a, r){ return a + Math.max(0, (Number(r.qtd) || 0) - (Number(r.sem) || 0)); }, 0);
+    $('lc-n').textContent = L.length + (L.length === 1 ? ' OP concluída' : ' OPs concluídas') + ' · ' + nf.format(pecas) + ' peças feitas';
+    var tb = $('lc-tb');
+    if (!L.length) { var tr0 = mk('tr'), c0 = mk('td', '', 'Nenhum lançamento nesse período.'); c0.colSpan = 12; c0.style.color = '#8f94a3'; tr0.appendChild(c0); tb.replaceChildren(tr0); return; }
+    tb.replaceChildren.apply(tb, L.map(function(r){
+      var tr = mk('tr'), td = function(t, c){ var x = mk('td', c, t); tr.appendChild(x); return x; };
+      var fe = Math.max(0, (Number(r.qtd) || 0) - (Number(r.sem) || 0));
+      td(br(r.data)); td('L' + pad(r.linha)); td(r.op || ''); td(r.cod || ''); var d = td(r.desc || '—', 'ds'); d.title = r.desc || '';
+      td(nf.format(r.qtd || 0), 'n'); td(nf.format(fe), 'n ' + (fe < (Number(r.qtd) || 0) ? 'fal' : 'ok')); td(r.ini || ''); td(r.fim || ''); td(hms(r.prev), 'n');
+      var rt = td('', 'n'), p = mk('span', 'lv-pill' + (r.prev != null && r.real > r.prev ? ' late' : ''), hms(r.real)); rt.appendChild(p);
+      var pa = r.paradas || []; var c = td(pa.length ? pa.map(function(x){ return x.mot + ' ' + x.min + ' min'; }).join(' · ') : '—', pa.length ? 'pr' : ''); if (pa.length) c.title = pa.map(function(x){ return x.ini + '–' + x.fim + ' · ' + x.mot + ' · ' + x.min + ' min'; }).join('\n');
+      return tr;
+    }));
+  }
+  ['lc-op', 'lc-per', 'lc-lin'].forEach(function(id){ $(id).addEventListener('input', lista); $(id).addEventListener('change', lista); });
+  auth.onAuthStateChanged(function(u){
+    if (unsub) { unsub(); unsub = null; } if (unsub2) { unsub2(); unsub2 = null; }
+    if (!u) { $('tela').classList.remove('on'); $('login').style.display = ''; return; }
+    $('login').style.display = 'none'; $('tela').classList.add('on');
+    unsub = db.collection('andamento').onSnapshot(function(s){ DATA = s.docs.map(function(d){ return d.data(); }); draw(); },
+      function(e){ console.error(e); $('sub').textContent = 'Seu usuário não tem acesso a esta tela. Fale com o Harley.'; });
+    var d30 = new Date(Date.now() - 31 * 864e5), ini = d30.getFullYear() + '-' + pad(d30.getMonth() + 1) + '-' + pad(d30.getDate());
+    unsub2 = db.collection('lancamentos').where('data', '>=', ini).onSnapshot(function(s){
+      LC = s.docs.map(function(d){ return d.data(); }).sort(function(a, b){ return (b.data + (b.fim || '')).localeCompare(a.data + (a.fim || '')); }); lista();
+    }, function(e){ console.error(e); $('lc-n').textContent = 'Sem acesso aos lançamentos.'; });
+  });
+  $('sair').addEventListener('click', function(){ auth.signOut(); });
+  $('f').addEventListener('submit', function(){
+    var em = $('em').value.trim(), pw = $('pw').value; if (!em || !pw) return;
+    $('bt').disabled = true; dizer('Entrando...');
+    auth.signInWithEmailAndPassword(em, pw).then(function(){ $('bt').disabled = false; dizer(''); }).catch(function(e){
+      $('bt').disabled = false; var c = e && e.code || '';
+      if (/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)) dizer('E-mail ou senha incorretos.', 'erro');
+      else if (/too-many-requests/.test(c)) dizer('Muitas tentativas. Espere alguns minutos.', 'erro');
+      else dizer('Não foi possível entrar. Tente de novo.', 'erro');
+    });
+  });
+})();
+</script>
+</body>
+</html>
