@@ -38,6 +38,7 @@
 .lt .pr { color: #f87171; font-weight: 600; }
 .lt.vazia { border-left-color: #3d3d4a; color: #8f94a3; }
 .lv-nota { color: #8f94a3; font-size: 12px; }
+.ped { display: inline-block; font-size: 11.5px; font-weight: 700; color: #fbbf24; background: rgba(251,191,36,.12); border-radius: 6px; padding: 2px 8px; justify-self: start; }
 .est { position: relative; height: 30px; border-radius: 7px; overflow: hidden; background: #0e0e12; border: 1px solid #2a2a33; }
 .est .cx { position: absolute; left: 0; right: 0; top: 4px; height: 14px; background: repeating-linear-gradient(90deg, transparent 0 20px, #c8955a 20px 21px, #d9a86b 21px 33px, #c8955a 33px 34px, transparent 34px 56px); background-size: 56px 14px; animation: est-cx var(--vel, 2.4s) linear infinite; }
 .est .cx::after { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: repeating-linear-gradient(90deg, transparent 0 21px, rgba(0,0,0,.25) 21px 33px, transparent 33px 56px); background-size: 56px 2px; animation: inherit; }
@@ -69,7 +70,7 @@
 .lv-card h2 { margin: 0; font-size: 17px; }
 .lv-ft { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .lv-ft input, .lv-ft select { font: inherit; font-size: 13px; color: #ececf1; background: #111116; border: 1px solid #2a2a33; border-radius: 8px; padding: 7px 10px; }
-.lv-ft input { min-width: 270px; }
+.lv-ft input { min-width: 310px; }
 .lv-tw { overflow: auto; max-height: 60vh; }
 .lv-tb { width: 100%; border-collapse: collapse; font-size: 13px; }
 .lv-tb th { text-align: left; color: #8f94a3; font-weight: 600; padding: 8px 10px; border-bottom: 1px solid #2a2a33; position: sticky; top: 0; background: #17171d; white-space: nowrap; }
@@ -107,11 +108,11 @@
     <section class="lv-card">
       <div class="hd"><h2>Lançamentos salvos (OPs concluídas)</h2><span class="lv-sub" id="lc-n"></span></div>
       <div class="lv-ft">
-        <input id="lc-op" type="search" inputmode="numeric" placeholder="Procurar OP, código ou descrição" aria-label="Procurar">
+        <input id="lc-op" type="search" inputmode="numeric" placeholder="Procurar OP, pedido, código ou descrição" aria-label="Procurar">
         <select id="lc-per" aria-label="Período"><option value="0">Hoje</option><option value="7" selected>Últimos 7 dias</option><option value="30">Últimos 30 dias</option></select>
         <select id="lc-lin" aria-label="Linha"><option value="">Todas as linhas</option><option value="1">Linha 01</option><option value="2">Linha 02</option><option value="3">Linha 03</option><option value="4">Linha 04</option></select>
       </div>
-      <div class="lv-tw"><table class="lv-tb"><thead><tr><th>Data</th><th>Linha</th><th>OP</th><th>Código</th><th>Descrição</th><th class="n">Qtd</th><th class="n">Feito</th><th>Início</th><th>Fim</th><th class="n">Previsto</th><th class="n">Real</th><th>Paradas</th></tr></thead><tbody id="lc-tb"></tbody></table></div>
+      <div class="lv-tw"><table class="lv-tb"><thead><tr><th>Data</th><th>Linha</th><th>OP</th><th>Pedido</th><th>Código</th><th>Descrição</th><th class="n">Qtd</th><th class="n">Feito</th><th>Início</th><th>Fim</th><th class="n">Previsto</th><th class="n">Real</th><th>Paradas</th></tr></thead><tbody id="lc-tb"></tbody></table></div>
     </section>
   </div>
 </div>
@@ -145,6 +146,7 @@
       var tm = mk('div', 'tm'); tm.append(mk('span', '', x.ini ? 'Início ' + x.ini + (dec != null ? ' · ' + hm(dec) : '') : 'Sem hora de início'), mk('span', '', prev ? 'previsto ' + hm(prev) : ''));
       var es = mk('div', 'cena'), est0 = mk('div', 'est'), gt = mk('div', 'gente'); est0.append(mk('div', 'cx'), mk('div', 'bt')); gt.innerHTML = '<svg class="boneco" viewBox="0 0 30 46" aria-hidden="true"><g class="cab"><circle cx="15" cy="8" r="5.5" fill="#e3b48c"/><path d="M9.5 7.2c.3-3.6 2.6-5.6 5.5-5.6s5.2 2 5.5 5.6c-1.6-1.4-3.4-2-5.5-2s-3.9.6-5.5 2z" fill="#3b2a20"/></g><rect class="be" x="3.6" y="15" width="4.2" height="13" rx="2.1" fill="#1677c8"/><rect class="bd" x="22.2" y="15" width="4.2" height="13" rx="2.1" fill="#1677c8"/><rect x="7.5" y="14" width="15" height="19" rx="3.5" fill="#1a8fd6"/><rect x="7.5" y="14" width="15" height="3" rx="1.5" fill="#1677c8"/><text x="15" y="26" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="5.2" font-weight="800" fill="#fff">WDC</text><rect x="9" y="33" width="5" height="12" rx="2" fill="#2b2f3a"/><rect x="16" y="33" width="5" height="12" rx="2" fill="#2b2f3a"/></svg>'.repeat(3); es.append(gt, est0); es.style.setProperty('--vel', Math.min(4, Math.max(1.2, (Number(x.takt) || 7) * 0.35)) + 's'); es.setAttribute('aria-hidden', 'true');
       c.append(t, mk('div', 'op', 'OP ' + x.op + ' · ' + nf.format(x.qtd || 0) + (Number(x.qtd) === 1 ? ' peça' : ' peças')), mk('div', 'ds', (x.cod || '') + (x.desc ? ' · ' + x.desc : '')), es, b, tm);
+      if (x.ped || x.cli) c.insertBefore(mk('div', 'ped', (x.ped ? 'Pedido ' + x.ped : '') + (x.ped && x.cli ? ' · ' : '') + (x.cli || '')), c.children[2]);
       if (x.par) c.appendChild(mk('div', 'pr', '● ' + x.par.mot + ' · há ' + Math.max(0, Math.round((Date.now() - x.par.t) / 60000)) + ' min'));
       return c;
     }));
@@ -157,15 +159,15 @@
   function lista(){
     var dias = Number($('lc-per').value), d0 = new Date(Date.now() - dias * 864e5), de = d0.getFullYear() + '-' + pad(d0.getMonth() + 1) + '-' + pad(d0.getDate());
     var q = $('lc-op').value.trim().toLowerCase(), li = $('lc-lin').value;
-    var L = LC.filter(function(r){ return r.data >= de && (!li || String(Number(r.linha)) === li) && (!q || (String(r.op || '') + ' ' + (r.cod || '') + ' ' + (r.desc || '')).toLowerCase().indexOf(q) >= 0); });
+    var L = LC.filter(function(r){ return r.data >= de && (!li || String(Number(r.linha)) === li) && (!q || (String(r.op || '') + ' ' + (r.ped || '') + ' ' + (r.cli || '') + ' ' + (r.cod || '') + ' ' + (r.desc || '')).toLowerCase().indexOf(q) >= 0); });
     var pecas = L.reduce(function(a, r){ return a + Math.max(0, (Number(r.qtd) || 0) - (Number(r.sem) || 0)); }, 0);
     $('lc-n').textContent = L.length + (L.length === 1 ? ' OP concluída' : ' OPs concluídas') + ' · ' + nf.format(pecas) + ' peças feitas';
     var tb = $('lc-tb');
-    if (!L.length) { var tr0 = mk('tr'), c0 = mk('td', '', 'Nenhum lançamento nesse período.'); c0.colSpan = 12; c0.style.color = '#8f94a3'; tr0.appendChild(c0); tb.replaceChildren(tr0); return; }
+    if (!L.length) { var tr0 = mk('tr'), c0 = mk('td', '', 'Nenhum lançamento nesse período.'); c0.colSpan = 13; c0.style.color = '#8f94a3'; tr0.appendChild(c0); tb.replaceChildren(tr0); return; }
     tb.replaceChildren.apply(tb, L.map(function(r){
       var tr = mk('tr'), td = function(t, c){ var x = mk('td', c, t); tr.appendChild(x); return x; };
       var fe = Math.max(0, (Number(r.qtd) || 0) - (Number(r.sem) || 0));
-      td(br(r.data)); td('L' + pad(r.linha)); td(r.op || ''); td(r.cod || ''); var d = td(r.desc || '—', 'ds'); d.title = r.desc || '';
+      td(br(r.data)); td('L' + pad(r.linha)); td(r.op || ''); var pc = td(r.ped || '—'); if (r.ped) { pc.style.color = '#fbbf24'; pc.style.fontWeight = '600'; } if (r.cli) pc.title = r.cli; td(r.cod || ''); var d = td(r.desc || '—', 'ds'); d.title = r.desc || '';
       td(nf.format(r.qtd || 0), 'n'); td(nf.format(fe), 'n ' + (fe < (Number(r.qtd) || 0) ? 'fal' : 'ok')); td(r.ini || ''); td(r.fim || ''); td(hms(r.prev), 'n');
       var rt = td('', 'n'), p = mk('span', 'lv-pill' + (r.prev != null && r.real > r.prev ? ' late' : ''), hms(r.real)); rt.appendChild(p);
       var pa = r.paradas || []; var c = td(pa.length ? pa.map(function(x){ return x.mot + ' ' + x.min + ' min'; }).join(' · ') : '—', pa.length ? 'pr' : ''); if (pa.length) c.title = pa.map(function(x){ return x.ini + '–' + x.fim + ' · ' + x.mot + ' · ' + x.min + ' min'; }).join('\n');
