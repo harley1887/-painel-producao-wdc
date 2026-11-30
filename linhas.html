@@ -70,12 +70,12 @@
 .lv-card h2 { margin: 0; font-size: 17px; }
 .lv-ft { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .lv-ft input, .lv-ft select { font: inherit; font-size: 13px; color: #ececf1; background: #111116; border: 1px solid #2a2a33; border-radius: 8px; padding: 7px 10px; }
-.lv-ft input { min-width: 310px; }
+.lv-ft input { min-width: 340px; }
 .lv-tw { overflow: auto; max-height: 60vh; }
 .lv-tb { width: 100%; border-collapse: collapse; font-size: 13px; }
-.lv-tb th { text-align: left; color: #8f94a3; font-weight: 600; padding: 8px 10px; border-bottom: 1px solid #2a2a33; position: sticky; top: 0; background: #17171d; white-space: nowrap; }
-.lv-tb td { padding: 8px 10px; border-bottom: 1px solid #22222a; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.lv-tb td.ds { max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
+.lv-tb th { text-align: left; color: #8f94a3; font-weight: 600; padding: 8px 8px; border-bottom: 1px solid #2a2a33; position: sticky; top: 0; background: #17171d; white-space: nowrap; }
+.lv-tb td { padding: 8px 8px; border-bottom: 1px solid #22222a; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lv-tb td.ds { max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
 .lv-tb .n { text-align: right; }
 .lv-tb .ok { color: #1ed99b; font-weight: 600; }
 .lv-tb .fal { color: #fbbf24; font-weight: 600; }
@@ -89,7 +89,7 @@
   <form class="card" id="f" onsubmit="return false">
     <img class="logo" id="logo" alt="WDC Networks">
     <h1>Linhas em Produção</h1>
-    <div class="sub">O que cada linha está produzindo agora</div>
+    <div class="sub">O que cada linha está produzindo e o que vem a seguir</div>
     <label>E-mail<input id="em" type="email" autocomplete="username" required></label>
     <label>Senha<input id="pw" type="password" autocomplete="current-password" required></label>
     <button id="bt" type="submit">Entrar</button>
@@ -106,13 +106,15 @@
     <div class="lv-grid" id="grid" aria-live="polite"></div>
     <div class="lv-nota">Atualiza sozinho. Barra = tempo decorrido em relação ao tempo previsto da OP (vermelha quando passa do previsto).</div>
     <section class="lv-card">
-      <div class="hd"><h2>Lançamentos salvos (OPs concluídas)</h2><span class="lv-sub" id="lc-n"></span></div>
+      <div class="hd"><h2>Lançamentos futuros (OPs programadas)</h2><span class="lv-sub" id="lc-n"></span></div>
       <div class="lv-ft">
-        <input id="lc-op" type="search" inputmode="numeric" placeholder="Procurar OP, pedido, código ou descrição" aria-label="Procurar">
-        <select id="lc-per" aria-label="Período"><option value="0">Hoje</option><option value="7" selected>Últimos 7 dias</option><option value="30">Últimos 30 dias</option></select>
+        <input id="lc-op" type="search" placeholder="Procurar OP, pedido, vendedor, código ou descrição" aria-label="Procurar">
+        <select id="lc-per" aria-label="Período"><option value="0">Hoje</option><option value="7" selected>Próximos 7 dias</option><option value="999">Toda a programação</option></select>
         <select id="lc-lin" aria-label="Linha"><option value="">Todas as linhas</option><option value="1">Linha 01</option><option value="2">Linha 02</option><option value="3">Linha 03</option><option value="4">Linha 04</option></select>
+        <select id="lc-tp" aria-label="Tipo"><option value="">Pedido e estoque</option><option value="p">Só pedidos</option><option value="e">Só estoque</option></select>
       </div>
-      <div class="lv-tw"><table class="lv-tb"><thead><tr><th>Data</th><th>Linha</th><th>OP</th><th>Pedido</th><th>Código</th><th>Descrição</th><th class="n">Qtd</th><th class="n">Feito</th><th>Início</th><th>Fim</th><th class="n">Previsto</th><th class="n">Real</th><th>Paradas</th></tr></thead><tbody id="lc-tb"></tbody></table></div>
+      <div class="lv-tw"><table class="lv-tb"><thead><tr><th>Programada</th><th>Linha</th><th>OP</th><th>Pedido</th><th class="n">Valor</th><th>Vendedor</th><th>Código</th><th>Descrição</th><th class="n">Qtd</th><th class="n">Tempo</th><th>Término previsto</th></tr></thead><tbody id="lc-tb"></tbody></table></div>
+      <div class="lv-nota" id="lc-ger"></div>
     </section>
   </div>
 </div>
@@ -140,51 +142,127 @@
       var x = por[li];
       if (!x) { var v = mk('div', 'lt vazia'); var t0 = mk('div', 't'); t0.append(mk('span', '', 'Linha ' + pad(li))); v.append(t0, mk('div', '', 'Sem OP em produção no momento')); return v; }
       var c = mk('div', 'lt' + (x.par ? ' par' : ''));
-      var t = mk('div', 't'); t.append(mk('span', '', 'Linha ' + pad(li)), mk('span', 'st', x.par ? 'Parado' : 'Produzindo'));
+      var t = mk('div', 't'); t.append(mk('span', '', 'Linha ' + pad(li)), mk('span', 'st', x.par ? 'Parado' : (infoPed(x.data, x.linha, x.cod, x.ped, x.qtd).ped ? 'Produzindo P/ Pedido' : 'Produzindo P/ Estoque')));
       var a = toMin(x.ini), dec = a != null && nm >= a ? nm - a : null, prev = x.qtd && x.takt ? x.qtd * x.takt / 60 : null;
       var b = mk('div', 'bar'), i = mk('i'); if (dec != null && prev) { i.style.width = Math.min(100, dec / prev * 100) + '%'; if (dec > prev) i.className = 'late'; } b.appendChild(i);
       var tm = mk('div', 'tm'); tm.append(mk('span', '', x.ini ? 'Início ' + x.ini + (dec != null ? ' · ' + hm(dec) : '') : 'Sem hora de início'), mk('span', '', prev ? 'previsto ' + hm(prev) : ''));
       var es = mk('div', 'cena'), est0 = mk('div', 'est'), gt = mk('div', 'gente'); est0.append(mk('div', 'cx'), mk('div', 'bt')); gt.innerHTML = '<svg class="boneco" viewBox="0 0 30 46" aria-hidden="true"><g class="cab"><circle cx="15" cy="8" r="5.5" fill="#e3b48c"/><path d="M9.5 7.2c.3-3.6 2.6-5.6 5.5-5.6s5.2 2 5.5 5.6c-1.6-1.4-3.4-2-5.5-2s-3.9.6-5.5 2z" fill="#3b2a20"/></g><rect class="be" x="3.6" y="15" width="4.2" height="13" rx="2.1" fill="#1677c8"/><rect class="bd" x="22.2" y="15" width="4.2" height="13" rx="2.1" fill="#1677c8"/><rect x="7.5" y="14" width="15" height="19" rx="3.5" fill="#1a8fd6"/><rect x="7.5" y="14" width="15" height="3" rx="1.5" fill="#1677c8"/><text x="15" y="26" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="5.2" font-weight="800" fill="#fff">WDC</text><rect x="9" y="33" width="5" height="12" rx="2" fill="#2b2f3a"/><rect x="16" y="33" width="5" height="12" rx="2" fill="#2b2f3a"/></svg>'.repeat(3); es.append(gt, est0); es.style.setProperty('--vel', Math.min(4, Math.max(1.2, (Number(x.takt) || 7) * 0.35)) + 's'); es.setAttribute('aria-hidden', 'true');
       c.append(t, mk('div', 'op', 'OP ' + x.op + ' · ' + nf.format(x.qtd || 0) + (Number(x.qtd) === 1 ? ' peça' : ' peças')), mk('div', 'ds', (x.cod || '') + (x.desc ? ' · ' + x.desc : '')), es, b, tm);
-      if (x.ped || x.cli) c.insertBefore(mk('div', 'ped', (x.ped ? 'Pedido ' + x.ped : '') + (x.ped && x.cli ? ' · ' : '') + (x.cli || '')), c.children[2]);
+      var ip = infoPed(x.data, x.linha, x.cod, x.ped, x.qtd); if (ip.ped) c.insertBefore(mk('div', 'ped', 'Pedido ' + ip.ped + (ip.tot ? ' · ' + (ip.aprox ? '≈ ' : '') + brl.format(ip.tot) : '') + (ip.vend ? ' · ' + ip.vend : '') + (x.cli ? ' · ' + x.cli : '')), c.children[2]);
       if (x.par) c.appendChild(mk('div', 'pr', '● ' + x.par.mot + ' · há ' + Math.max(0, Math.round((Date.now() - x.par.t) / 60000)) + ' min'));
       return c;
     }));
   }
   setInterval(function(){ if ($('tela').classList.contains('on')) draw(); }, 30000);
-  // lançamentos salvos (OPs concluídas), sem nomes da equipe
-  var LC = [], unsub2 = null;
+  // dados do painel (programação, produção e PCP) para pedido, valor, vendedor e lançamentos futuros
+  var D = null, GER = '', PED = {}, VPC = {}, VCOD = {}, DESC = {}, LC = [], unsub2 = null;
+  var brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   var br = function(d){ return d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : ''; };
-  var hms = function(m){ if (m == null || !isFinite(m)) return '—'; var s = Math.round(m * 60); return pad(Math.floor(s / 3600)) + ':' + pad(Math.floor(s % 3600 / 60)) + ':' + pad(s % 60); };
+  function indexar(){
+    PED = {}; VPC = {}; VCOD = {}; DESC = {};
+    (D.producao || []).forEach(function(r){ if (r.produto) DESC[String(r.cod_pa)] = r.produto; if (/^\d/.test(String(r.pedido || ''))) PED[r.data + '|' + Number(r.linha) + '|' + r.cod_pa] = String(r.pedido); });
+    (D.pcp || []).slice().sort(function(a, b){ return String(a.fim || a.inicio || '').localeCompare(String(b.fim || b.inicio || '')); }).forEach(function(r){
+      var v = Number(r.vunit) || 0; if (!DESC[String(r.cod_pa)] && r.modelo) DESC[String(r.cod_pa)] = r.modelo;
+      if (r.pedido) VPC[String(r.pedido) + '|' + r.cod_pa] = { vu: v, vend: r.vendedor || '' }; if (v > 0) VCOD[String(r.cod_pa)] = v; });
+  }
+  function infoPed(data, linha, cod, hint, qtd){
+    var p = String(hint || '').trim(); if (!/^\d/.test(p)) p = PED[data + '|' + Number(linha) + '|' + cod] || '';
+    if (!p) return { ped: '' };
+    var o = VPC[p + '|' + cod], vu = o && o.vu > 0 ? o.vu : 0, aprox = false; if (!vu && VCOD[String(cod)]) { vu = VCOD[String(cod)]; aprox = true; }
+    return { ped: p, vu: vu, aprox: aprox, tot: vu * (Number(qtd) || 0), vend: o ? o.vend : '' };
+  }
+  function carregar(){
+    db.collection('painel').doc('meta').get().then(function(m){
+      if (!m.exists) throw new Error('vazio'); var meta = m.data(); if (D && meta.gerado === GER) return null;
+      var ps = []; for (var i = 0; i < meta.partes; i++) ps.push(db.collection('painel').doc('p' + i).get());
+      return Promise.all(ps).then(function(r){ D = JSON.parse(r.map(function(x){ return x.data().s; }).join('')); GER = meta.gerado || ''; indexar(); draw(); lista(); });
+    }).catch(function(e){ console.error(e); $('lc-n').textContent = 'Não foi possível carregar a programação.'; });
+  }
+  setInterval(function(){ if ($('tela').classList.contains('on')) carregar(); }, 600000);
+  // previsão: jornada de seg a sex, 08:00–12:00 e 13:00–17:00
+  var TURNOS = [[480, 720], [780, 1020]];
+  function proxUtil(ms){ // leva para o próximo minuto de trabalho
+    for (var g = 0; g < 30; g++) {
+      var d = new Date(ms), dw = d.getDay(), m = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
+      if (dw !== 0 && dw !== 6) for (var i = 0; i < TURNOS.length; i++) { if (m < TURNOS[i][0]) return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, TURNOS[i][0]).getTime(); if (m < TURNOS[i][1]) return ms; }
+      ms = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0).getTime();
+    }
+    return ms;
+  }
+  function somaUtil(ms, min){ // soma minutos de trabalho
+    ms = proxUtil(ms);
+    for (var g = 0; g < 400 && min > 0.01; g++) {
+      var d = new Date(ms), m = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60, fimT = 0;
+      for (var i = 0; i < TURNOS.length; i++) if (m >= TURNOS[i][0] && m < TURNOS[i][1]) fimT = TURNOS[i][1];
+      var cabe = fimT - m; if (min <= cabe) return ms + min * 60000;
+      min -= cabe; ms = proxUtil(ms + cabe * 60000 + 1000);
+    }
+    return ms;
+  }
+  var ddmm = function(ms){ var d = new Date(ms); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1); };
+  var hhmm = function(ms){ var d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  var isoDe = function(ms){ var d = new Date(ms); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  // lançamentos futuros: OPs programadas que ainda não entraram na linha
   function lista(){
-    var dias = Number($('lc-per').value), d0 = new Date(Date.now() - dias * 864e5), de = d0.getFullYear() + '-' + pad(d0.getMonth() + 1) + '-' + pad(d0.getDate());
-    var q = $('lc-op').value.trim().toLowerCase(), li = $('lc-lin').value;
-    var L = LC.filter(function(r){ return r.data >= de && (!li || String(Number(r.linha)) === li) && (!q || (String(r.op || '') + ' ' + (r.ped || '') + ' ' + (r.cli || '') + ' ' + (r.cod || '') + ' ' + (r.desc || '')).toLowerCase().indexOf(q) >= 0); });
-    var pecas = L.reduce(function(a, r){ return a + Math.max(0, (Number(r.qtd) || 0) - (Number(r.sem) || 0)); }, 0);
-    $('lc-n').textContent = L.length + (L.length === 1 ? ' OP concluída' : ' OPs concluídas') + ' · ' + nf.format(pecas) + ' peças feitas';
     var tb = $('lc-tb');
-    if (!L.length) { var tr0 = mk('tr'), c0 = mk('td', '', 'Nenhum lançamento nesse período.'); c0.colSpan = 13; c0.style.color = '#8f94a3'; tr0.appendChild(c0); tb.replaceChildren(tr0); return; }
-    tb.replaceChildren.apply(tb, L.map(function(r){
-      var tr = mk('tr'), td = function(t, c){ var x = mk('td', c, t); tr.appendChild(x); return x; };
-      var fe = Math.max(0, (Number(r.qtd) || 0) - (Number(r.sem) || 0));
-      td(br(r.data)); td('L' + pad(r.linha)); td(r.op || ''); var pc = td(r.ped || '—'); if (r.ped) { pc.style.color = '#fbbf24'; pc.style.fontWeight = '600'; } if (r.cli) pc.title = r.cli; td(r.cod || ''); var d = td(r.desc || '—', 'ds'); d.title = r.desc || '';
-      td(nf.format(r.qtd || 0), 'n'); td(nf.format(fe), 'n ' + (fe < (Number(r.qtd) || 0) ? 'fal' : 'ok')); td(r.ini || ''); td(r.fim || ''); td(hms(r.prev), 'n');
-      var rt = td('', 'n'), p = mk('span', 'lv-pill' + (r.prev != null && r.real > r.prev ? ' late' : ''), hms(r.real)); rt.appendChild(p);
-      var pa = r.paradas || []; var c = td(pa.length ? pa.map(function(x){ return x.mot + ' ' + x.min + ' min'; }).join(' · ') : '—', pa.length ? 'pr' : ''); if (pa.length) c.title = pa.map(function(x){ return x.ini + '–' + x.fim + ' · ' + x.mot + ' · ' + x.min + ' min'; }).join('\n');
+    if (!D) { var t1 = mk('tr'), c1 = mk('td', '', 'Carregando a programação…'); c1.colSpan = 11; c1.style.color = '#8f94a3'; t1.appendChild(c1); tb.replaceChildren(t1); return; }
+    var h = hoje(), dias = Number($('lc-per').value), d1 = new Date(Date.now() + dias * 864e5), ate = dias >= 999 ? '9999' : d1.getFullYear() + '-' + pad(d1.getMonth() + 1) + '-' + pad(d1.getDate());
+    var q = $('lc-op').value.trim().toLowerCase(), li = $('lc-lin').value, tp = $('lc-tp').value;
+    var feito = {}; LC.forEach(function(r){ if (r.fim) feito[r.data + '|' + Number(r.linha) + '|' + String(r.op).trim()] = 1; });
+    var agora = {}; DATA.forEach(function(x){ if (x.data === h) agora[Number(x.linha) + '|' + String(x.op).trim()] = 1; });
+    var vistos = {}, F = [];
+    (D.apont || []).forEach(function(r){
+      if (!r.data || r.data < h || r.fim) return;
+      var op = String(r.op || '').trim(), lin = Number(r.linha); if (!op && !r.cod_pa) return;
+      var k = r.data + '|' + lin + '|' + op; if (feito[k] || vistos[k] || (r.data === h && agora[lin + '|' + op])) return; vistos[k] = 1;
+      F.push({ r: r, lin: lin, prev: (Number(r.qtd_prog) || 0) * (Number(r.takt_s) || 0) / 60 });
+    });
+    // fila de cada linha: termina a OP em produção e depois segue a programação na ordem
+    var agoraMs = Date.now(), cur = {};
+    DATA.forEach(function(x){ if (x.data !== h) return; var a0 = toMin(x.ini), nm0 = new Date().getHours() * 60 + new Date().getMinutes(), pv = x.qtd && x.takt ? x.qtd * x.takt / 60 : 0, dec0 = a0 != null && nm0 >= a0 ? nm0 - a0 : 0; cur[Number(x.linha)] = somaUtil(agoraMs, Math.max(0, pv - dec0)); });
+    F.sort(function(a, b){ return a.lin - b.lin || a.r.data.localeCompare(b.r.data) || Number(a.r.id) - Number(b.r.id); });
+    F.forEach(function(x){
+      var ini0 = new Date(Number(x.r.data.slice(0, 4)), Number(x.r.data.slice(5, 7)) - 1, Number(x.r.data.slice(8, 10)), 8, 0).getTime();
+      var st = proxUtil(Math.max(cur[x.lin] || agoraMs, ini0, agoraMs)); x.ini = st; x.fim = somaUtil(st, x.prev || 0); cur[x.lin] = x.fim;
+    });
+    var L = [];
+    F.forEach(function(x){
+      var r = x.r; if (r.data > ate) return;
+      var ip = infoPed(r.data, r.linha, r.cod_pa, '', r.qtd_prog), ds = DESC[String(r.cod_pa)] || '';
+      if (li && String(x.lin) !== li) return; if (tp === 'p' && !ip.ped) return; if (tp === 'e' && ip.ped) return;
+      if (q && (String(r.op || '') + ' ' + (ip.ped || 'estoque') + ' ' + (ip.vend || '') + ' ' + r.cod_pa + ' ' + ds).toLowerCase().indexOf(q) < 0) return;
+      x.ip = ip; x.ds = ds; L.push(x);
+    });
+    L.sort(function(a, b){ return a.ini - b.ini || a.lin - b.lin; });
+    var pecas = 0, tot = 0, np = 0; L.forEach(function(x){ pecas += Number(x.r.qtd_prog) || 0; if (x.ip.ped) { np++; tot += x.ip.tot || 0; } });
+    $('lc-n').textContent = L.length + (L.length === 1 ? ' OP programada' : ' OPs programadas') + ' · ' + nf.format(pecas) + ' peças' + (np ? ' · ' + np + ' p/ pedido · ' + brl.format(tot) : '');
+    $('lc-ger').textContent = GER ? 'Programação atualizada em ' + GER + '. Mostra só as OPs que ainda vão entrar na linha; quando a linha começa a OP ela sai daqui, e quando conclui sai do quadro. Previsão de término: soma o tempo previsto das OPs na fila de cada linha, de segunda a sexta, 08:00–12:00 e 13:00–17:00. Verde = termina no dia programado; amarelo = passa para outro dia.' : '';
+    if (!L.length) { var t0 = mk('tr'), c0 = mk('td', '', 'Nenhuma OP programada nesse período.'); c0.colSpan = 11; c0.style.color = '#8f94a3'; t0.appendChild(c0); tb.replaceChildren(t0); return; }
+    tb.replaceChildren.apply(tb, L.map(function(x){
+      var r = x.r, ip = x.ip, tr = mk('tr'), td = function(t, c){ var e = mk('td', c, t); tr.appendChild(e); return e; };
+      td(br(r.data)); td('L' + pad(r.linha)); td(r.op || '—');
+      var pc = td(ip.ped || 'Estoque'); pc.style.color = ip.ped ? '#fbbf24' : '#8f94a3'; pc.style.fontWeight = ip.ped ? '600' : '';
+      var vt = td(ip.ped && ip.tot ? (ip.aprox ? '≈ ' : '') + brl.format(ip.tot) : '—', 'n'); if (ip.ped && ip.vu) vt.title = brl.format(ip.vu) + ' por peça' + (ip.aprox ? ' (último valor deste código)' : '');
+      td(ip.vend || '—'); td(r.cod_pa || ''); var d = td(x.ds || '—', 'ds'); d.title = x.ds;
+      td(nf.format(r.qtd_prog || 0), 'n'); td(x.prev ? hm(x.prev) : '—', 'n');
+      var mesmo = isoDe(x.fim) === r.data, hojeF = isoDe(x.fim) === h;
+      var pf = td((hojeF ? 'Hoje ' : ddmm(x.fim) + ' ') + hhmm(x.fim)); pf.title = 'Entra na linha ' + (isoDe(x.ini) === h ? 'hoje ' : ddmm(x.ini) + ' ') + hhmm(x.ini) + ' · termina ' + ddmm(x.fim) + ' ' + hhmm(x.fim);
+      pf.style.fontWeight = '600'; pf.style.color = mesmo ? '#1ed99b' : '#fbbf24'; if (!mesmo) pf.title += ' (passa do dia programado)';
       return tr;
     }));
   }
-  ['lc-op', 'lc-per', 'lc-lin'].forEach(function(id){ $(id).addEventListener('input', lista); $(id).addEventListener('change', lista); });
+  ['lc-op', 'lc-per', 'lc-lin', 'lc-tp'].forEach(function(id){ $(id).addEventListener('input', lista); $(id).addEventListener('change', lista); });
   auth.onAuthStateChanged(function(u){
     if (unsub) { unsub(); unsub = null; } if (unsub2) { unsub2(); unsub2 = null; }
     if (!u) { $('tela').classList.remove('on'); $('login').style.display = ''; return; }
     $('login').style.display = 'none'; $('tela').classList.add('on');
-    unsub = db.collection('andamento').onSnapshot(function(s){ DATA = s.docs.map(function(d){ return d.data(); }); draw(); },
+    carregar(); lista();
+    unsub = db.collection('andamento').onSnapshot(function(s){ DATA = s.docs.map(function(d){ return d.data(); }); draw(); lista(); },
       function(e){ console.error(e); $('sub').textContent = 'Seu usuário não tem acesso a esta tela. Fale com o Harley.'; });
     var d30 = new Date(Date.now() - 31 * 864e5), ini = d30.getFullYear() + '-' + pad(d30.getMonth() + 1) + '-' + pad(d30.getDate());
     unsub2 = db.collection('lancamentos').where('data', '>=', ini).onSnapshot(function(s){
-      LC = s.docs.map(function(d){ return d.data(); }).sort(function(a, b){ return (b.data + (b.fim || '')).localeCompare(a.data + (a.fim || '')); }); lista();
-    }, function(e){ console.error(e); $('lc-n').textContent = 'Sem acesso aos lançamentos.'; });
+      LC = s.docs.map(function(d){ return d.data(); }); lista();
+    }, function(e){ console.error(e); });
   });
   $('sair').addEventListener('click', function(){ auth.signOut(); });
   $('f').addEventListener('submit', function(){
