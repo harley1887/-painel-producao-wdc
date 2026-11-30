@@ -38,6 +38,32 @@
 .lt .pr { color: #f87171; font-weight: 600; }
 .lt.vazia { border-left-color: #3d3d4a; color: #8f94a3; }
 .lv-nota { color: #8f94a3; font-size: 12px; }
+.est { position: relative; height: 30px; border-radius: 7px; overflow: hidden; background: #0e0e12; border: 1px solid #2a2a33; }
+.est .cx { position: absolute; left: 0; right: 0; top: 4px; height: 14px; background: repeating-linear-gradient(90deg, transparent 0 20px, #c8955a 20px 21px, #d9a86b 21px 33px, #c8955a 33px 34px, transparent 34px 56px); background-size: 56px 14px; animation: est-cx var(--vel, 2.4s) linear infinite; }
+.est .cx::after { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: repeating-linear-gradient(90deg, transparent 0 21px, rgba(0,0,0,.25) 21px 33px, transparent 33px 56px); background-size: 56px 2px; animation: inherit; }
+.est .bt { position: absolute; left: 0; right: 0; bottom: 4px; height: 6px; background: repeating-linear-gradient(90deg, #4a4a58 0 5px, #2a2a33 5px 10px); background-size: 10px 6px; animation: est-bt calc(var(--vel, 2.4s) / 5.6) linear infinite; }
+@keyframes est-cx { from { background-position: 0 0; } to { background-position: 56px 0; } }
+@keyframes est-bt { from { background-position: 0 0; } to { background-position: 10px 0; } }
+.par .est { border-color: rgba(248,113,113,.45); }
+.par .est .cx, .par .est .cx::after, .par .est .bt { animation-play-state: paused; }
+.par .est::after { content: "PARADA"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 10px; font-weight: 800; letter-spacing: .12em; color: #f87171; background: rgba(15,15,18,.55); }
+@media (prefers-reduced-motion: reduce) { .est .cx, .est .cx::after, .est .bt { animation: none; } }
+.cena { position: relative; height: 70px; }
+.cena .est { position: absolute; left: 0; right: 0; bottom: 0; }
+.cena .gente { position: absolute; left: 0; right: 0; top: 0; height: 46px; display: flex; justify-content: space-around; padding: 0 6%; pointer-events: none; }
+.cena .gente svg { width: 30px; height: 46px; overflow: visible; }
+.boneco .be, .boneco .bd { transform-box: fill-box; transform-origin: 50% 8%; animation: bc-braco calc(var(--vel, 2.4s) / 2.2) ease-in-out infinite alternate; }
+.boneco .bd { animation-delay: calc(var(--vel, 2.4s) / -4.4); }
+.boneco .cab { transform-box: fill-box; transform-origin: 50% 100%; animation: bc-cab calc(var(--vel, 2.4s) / 1.1) ease-in-out infinite alternate; }
+.gente svg:nth-child(2) .be, .gente svg:nth-child(2) .bd, .gente svg:nth-child(2) .cab { animation-delay: -.35s; }
+.gente svg:nth-child(3) .be, .gente svg:nth-child(3) .bd, .gente svg:nth-child(3) .cab { animation-delay: -.7s; }
+@keyframes bc-braco { from { transform: rotate(-28deg); } to { transform: rotate(22deg); } }
+@keyframes bc-cab { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.par .boneco .be, .par .boneco .bd, .par .boneco .cab { animation-play-state: paused; }
+.par .gente { opacity: .55; }
+@media (prefers-reduced-motion: reduce) { .boneco .be, .boneco .bd, .boneco .cab { animation: none; } }
+
+
 .lv-card { background: #17171d; border: 1px solid #2a2a33; border-radius: 14px; padding: 16px 18px; display: grid; gap: 12px; min-width: 0; }
 .lv-card .hd { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .lv-card h2 { margin: 0; font-size: 17px; }
@@ -117,7 +143,8 @@
       var a = toMin(x.ini), dec = a != null && nm >= a ? nm - a : null, prev = x.qtd && x.takt ? x.qtd * x.takt / 60 : null;
       var b = mk('div', 'bar'), i = mk('i'); if (dec != null && prev) { i.style.width = Math.min(100, dec / prev * 100) + '%'; if (dec > prev) i.className = 'late'; } b.appendChild(i);
       var tm = mk('div', 'tm'); tm.append(mk('span', '', x.ini ? 'Início ' + x.ini + (dec != null ? ' · ' + hm(dec) : '') : 'Sem hora de início'), mk('span', '', prev ? 'previsto ' + hm(prev) : ''));
-      c.append(t, mk('div', 'op', 'OP ' + x.op + ' · ' + nf.format(x.qtd || 0) + ' peças'), mk('div', 'ds', (x.cod || '') + (x.desc ? ' · ' + x.desc : '')), b, tm);
+      var es = mk('div', 'cena'), est0 = mk('div', 'est'), gt = mk('div', 'gente'); est0.append(mk('div', 'cx'), mk('div', 'bt')); gt.innerHTML = '<svg class="boneco" viewBox="0 0 30 46" aria-hidden="true"><g class="cab"><circle cx="15" cy="8" r="5.5" fill="#e3b48c"/><path d="M9.5 7.2c.3-3.6 2.6-5.6 5.5-5.6s5.2 2 5.5 5.6c-1.6-1.4-3.4-2-5.5-2s-3.9.6-5.5 2z" fill="#3b2a20"/></g><rect class="be" x="3.6" y="15" width="4.2" height="13" rx="2.1" fill="#1677c8"/><rect class="bd" x="22.2" y="15" width="4.2" height="13" rx="2.1" fill="#1677c8"/><rect x="7.5" y="14" width="15" height="19" rx="3.5" fill="#1a8fd6"/><rect x="7.5" y="14" width="15" height="3" rx="1.5" fill="#1677c8"/><text x="15" y="26" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="5.2" font-weight="800" fill="#fff">WDC</text><rect x="9" y="33" width="5" height="12" rx="2" fill="#2b2f3a"/><rect x="16" y="33" width="5" height="12" rx="2" fill="#2b2f3a"/></svg>'.repeat(3); es.append(gt, est0); es.style.setProperty('--vel', Math.min(4, Math.max(1.2, (Number(x.takt) || 7) * 0.35)) + 's'); es.setAttribute('aria-hidden', 'true');
+      c.append(t, mk('div', 'op', 'OP ' + x.op + ' · ' + nf.format(x.qtd || 0) + (Number(x.qtd) === 1 ? ' peça' : ' peças')), mk('div', 'ds', (x.cod || '') + (x.desc ? ' · ' + x.desc : '')), es, b, tm);
       if (x.par) c.appendChild(mk('div', 'pr', '● ' + x.par.mot + ' · há ' + Math.max(0, Math.round((Date.now() - x.par.t) / 60000)) + ' min'));
       return c;
     }));
