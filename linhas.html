@@ -193,11 +193,11 @@
       <section class="lv-card">
         <div class="hd"><h2>Pedidos de personalizado</h2><span class="lv-sub" id="pp-n"></span></div>
         <div class="lv-ft">
-          <input id="pp-fq" type="search" placeholder="Procurar pedido, logo, cliente, código ou descrição" aria-label="Procurar">
+          <input id="pp-fq" type="search" placeholder="Procurar pedido, logo, cliente, vendedor, código ou descrição" aria-label="Procurar">
           <select id="pp-fs" aria-label="Situação"><option value="">Todas as situações</option><option value="ag">Aguardando aprovação</option><option value="ok">Logo aprovada</option><option value="no">Não aprovada</option></select>
           <select id="pp-fp" aria-label="Período"><option value="ab">Em aberto e últimos 30 dias</option><option value="">Todos os pedidos</option></select>
         </div>
-        <div class="lv-tw"><table class="lv-tb pp-fila"><thead><tr><th>Pedido</th><th>Logo</th><th>Foto</th><th>Cliente</th><th>Código PA</th><th>Descrição</th><th class="n">Qtd</th><th>Produção</th><th>Situação</th></tr></thead><tbody id="pp-tb"></tbody></table></div>
+        <div class="lv-tw"><table class="lv-tb pp-fila"><thead><tr><th>Pedido</th><th>Logo</th><th>Foto</th><th>Cliente</th><th>Vendedor</th><th>Código PA</th><th>Descrição</th><th class="n">Qtd</th><th>Produção</th><th>Situação</th></tr></thead><tbody id="pp-tb"></tbody></table></div>
       </section>
     </div>
   </div>
@@ -272,6 +272,20 @@
       var v = Number(r.vunit) || 0; if (!DESC[String(r.cod_pa)] && r.modelo) DESC[String(r.cod_pa)] = r.modelo;
       if (r.pedido) VPC[String(r.pedido) + '|' + r.cod_pa] = { vu: v, vend: r.vendedor || '' }; if (v > 0) VCOD[String(r.cod_pa)] = v; });
   }
+  // vendedor pela logo: quando o pedido não está no Backlog, usa o vendedor que já atendeu aquela logo
+  var VLG = {}, PLG = {};
+  function vkey(n){ return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim().split(' ').filter(function(w){ return w && !/^(E|DE|DA|DO)$/.test(w); }).join(''); }
+  function indexarVend(){
+    VLG = {}; PLG = {}; var VB = {};
+    Object.keys(D.vend_logo || {}).forEach(function(k){ VLG[k] = D.vend_logo[k]; });
+    (D.vendas || []).forEach(function(v){ if (v.vend) VB[String(v.ped)] = v.vend; });
+    (D.pcp || []).forEach(function(r){
+      var m = String(r.modelo || '').match(/SERIGRAF(?:IA|ADO|ADA)\s+(.+)$/i), p = String(r.pedido || '').trim(); if (!m || !p) return;
+      var k = vkey(m[1]); if (!k) return; PLG[p] = k;
+      if (VB[p]) { var d = r.inicio || r.fim || ''; if (!VLG[k] || String(VLG[k].d || '') <= d) VLG[k] = { v: VB[p], n: m[1].trim(), ped: p, d: d }; }
+    });
+  }
+  window.WDV = function(p){ var k = PLG[String(p || '').trim()]; return k && VLG[k] ? VLG[k].v : ''; };
   function nomeBonito(n){ return String(n || '').toLowerCase().replace(/(^|\s)\S/g, function(c){ return c.toUpperCase(); }).replace(/\b(De|Da|Do|Dos|Das|E)\b/g, function(w){ return w.toLowerCase(); }); }
   function ehSerig(data, linha, cod, desc, pers){ return !!(pers || PERS[data + '|' + Number(linha) + '|' + cod] || PCOD[String(cod)] || /SERIGRAF|PERSONALIZ/i.test(String(desc || ''))); }
   function infoPed(data, linha, cod, hint, qtd, op){
@@ -280,13 +294,13 @@
     if (!p) return { ped: '' };
     var bl = (bo && bo.ped === p ? bo : null) || VPP[p + '|' + cod];
     var o = VPC[p + '|' + cod], vu = bl && bl.u > 0 ? bl.u : (o && o.vu > 0 ? o.vu : 0), aprox = false; if (!vu && VCOD[String(cod)]) { vu = VCOD[String(cod)]; aprox = true; }
-    return { ped: p, vu: vu, aprox: aprox, tot: vu * (Number(qtd) || 0), vend: bl ? bl.vend : (o ? o.vend : ''), cli: bl ? bl.cli : '' };
+    return { ped: p, vu: vu, aprox: aprox, tot: vu * (Number(qtd) || 0), vend: (bl && bl.vend) || (o && o.vend) || window.WDV(p), cli: bl ? bl.cli : '' };
   }
   function carregar(){
     db.collection('painel').doc('meta').get().then(function(m){
       if (!m.exists) throw new Error('vazio'); var meta = m.data(); if (D && meta.gerado === GER) return null;
       var ps = []; for (var i = 0; i < meta.partes; i++) ps.push(db.collection('painel').doc('p' + i).get());
-      return Promise.all(ps).then(function(r){ D = JSON.parse(r.map(function(x){ return x.data().s; }).join('')); GER = meta.gerado || ''; indexar(); draw(); lista(); if (window.WDP) WDP.dados(D); });
+      return Promise.all(ps).then(function(r){ D = JSON.parse(r.map(function(x){ return x.data().s; }).join('')); GER = meta.gerado || ''; indexar(); indexarVend(); draw(); lista(); if (window.WDP) WDP.dados(D); });
     }).catch(function(e){ console.error(e); $('lc-n').textContent = 'Não foi possível carregar a programação.'; });
   }
   setInterval(function(){ if ($('tela').classList.contains('on')) carregar(); }, 600000);
@@ -492,7 +506,7 @@
     var kv = mk('div', 'pp-kv'), kvi = function(k, v, c){ var d = mk('div', c); d.append(document.createTextNode(k), mk('b', '', v)); kv.appendChild(d); };
     var qtd = L.reduce(function(a, r){ return a + (Number(r.qtd) || 0); }, 0);
     var vb = b.reduce(function(a, x){ return a + (Number(x.valor) || 0); }, 0), vp = L.reduce(function(a, r){ return a + (Number(r.qtd) || 0) * (Number(r.vunit) || 0); }, 0);
-    kvi('Pedido', p, 'kp'); kvi('Cliente', b0 && b0.cli ? bonito(b0.cli) : bonito(logo) || '—'); kvi('Vendedor', b0 && b0.vend ? bonito(b0.vend) : '—');
+    kvi('Pedido', p, 'kp'); kvi('Cliente', b0 && b0.cli ? bonito(b0.cli) : bonito(logo) || '—'); var vl = window.WDV ? window.WDV(p) : ''; kvi('Vendedor', b0 && b0.vend ? bonito(b0.vend) : vl ? bonito(vl) + ' (pela logo)' : '—');
     kvi('Quantidade', nf.format(qtd) + ' peças'); kvi('Valor', vb ? brl.format(vb) : vp ? brl.format(vp) : '—');
     var tw = mk('div', 'lv-tw'), tb = mk('table', 'lv-tb'), th = mk('thead'), tr0 = mk('tr');
     ['Código PA', 'Código MP', 'Descrição', 'Qtd', 'Produção'].forEach(function(h, i){ tr0.appendChild(mk('th', i === 3 ? 'n' : '', h)); }); th.appendChild(tr0); tb.appendChild(th);
@@ -526,7 +540,7 @@
   // ---- lista de pedidos ----
   function fila(){
     var tb = $('pp-tb'); if (!tb) return; tb.replaceChildren();
-    if (!D) { var r0 = mk('tr'), c0 = mk('td', 'pp-vazio', 'Carregando…'); c0.colSpan = 9; r0.appendChild(c0); tb.appendChild(r0); return; }
+    if (!D) { var r0 = mk('tr'), c0 = mk('td', 'pp-vazio', 'Carregando…'); c0.colSpan = 10; r0.appendChild(c0); tb.appendChild(r0); return; }
     var q = $('pp-fq').value.trim().toLowerCase(), fs = $('pp-fs').value, fp = $('pp-fp').value, n = 0, agAb = 0;
     var ks = Object.keys(PED);
     ks.forEach(function(p){ if (aberto(p) && situ(p) === 'ag' && logoDo(p)) agAb++; });
@@ -535,17 +549,17 @@
     ks.sort(function(a, b){ var sa = situ(a) === 'ag' ? 0 : 1, sb = situ(b) === 'ag' ? 0 : 1; return sa - sb || dt(b).localeCompare(dt(a)) || b.localeCompare(a); }).forEach(function(p){
       if (fp === 'ab' && !aberto(p)) return;
       var s = situ(p); if (fs && s !== fs) return;
-      var L = PED[p], r = L[0], logo = logoDo(p), b0 = (BL[p] || [])[0], cli = b0 && b0.cli ? bonito(b0.cli) : '';
-      if (q && (p + ' ' + logo + ' ' + cli + ' ' + r.cod_pa + ' ' + r.modelo).toLowerCase().indexOf(q) < 0) return;
+      var L = PED[p], r = L[0], logo = logoDo(p), b0 = (BL[p] || [])[0], cli = b0 && b0.cli ? bonito(b0.cli) : ''; var vd = b0 && b0.vend ? b0.vend : (window.WDV ? window.WDV(p) : '');
+      if (q && (p + ' ' + logo + ' ' + cli + ' ' + vd + ' ' + r.cod_pa + ' ' + r.modelo).toLowerCase().indexOf(q) < 0) return;
       var qt = L.reduce(function(a, x){ return a + (Number(x.qtd) || 0); }, 0), lg = fotoDo(p), tr = mk('tr'), c = mk('td');
       c.appendChild(pill(s));
       var ds = mk('td', 'ds', r.modelo); ds.title = r.modelo;
       var ini = L.map(function(x){ return x.inicio; }).filter(Boolean).sort()[0];
-      tr.append(mk('td', 'pd', p), mk('td', 'lg', logo || '—'), mk('td', lg ? 'ok' : 'fal', lg ? 'Tem' : 'Falta'), mk('td', '', cli || '—'), mk('td', '', r.cod_pa), ds, mk('td', 'n', nf.format(qt)), mk('td', '', ini ? br(ini) : 'sem data'), c);
+      tr.append(mk('td', 'pd', p), mk('td', 'lg', logo || '—'), mk('td', lg ? 'ok' : 'fal', lg ? 'Tem' : 'Falta'), mk('td', '', cli || '—'), mk('td', '', vd ? bonito(vd) : '—'), mk('td', '', r.cod_pa), ds, mk('td', 'n', nf.format(qt)), mk('td', '', ini ? br(ini) : 'sem data'), c);
       tr.onclick = function(){ abrir(p); window.scrollTo({ top: 0, behavior: 'smooth' }); };
       tb.appendChild(tr); n++;
     });
-    if (!n) { var r1 = mk('tr'), c1 = mk('td', 'pp-vazio', 'Nenhum pedido com esses filtros.'); c1.colSpan = 9; r1.appendChild(c1); tb.appendChild(r1); }
+    if (!n) { var r1 = mk('tr'), c1 = mk('td', 'pp-vazio', 'Nenhum pedido com esses filtros.'); c1.colSpan = 10; r1.appendChild(c1); tb.appendChild(r1); }
     $('pp-n').textContent = n + (n === 1 ? ' pedido' : ' pedidos');
   }
   ['pp-fq', 'pp-fs', 'pp-fp'].forEach(function(id){ $(id).addEventListener('input', fila); $(id).addEventListener('change', fila); });
