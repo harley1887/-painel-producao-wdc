@@ -11,6 +11,18 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
+<style>
+#fotos .fl{display:grid;gap:8px;max-height:420px;overflow:auto}
+#fotos .fi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:#0b0b0f;border:1px solid #2a2a33;border-radius:10px;padding:10px 12px;font-size:13px}
+#fotos .fi b{color:#c4b5fd}
+#fotos .fi .d{color:#8f94a3;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fotos .fi label{display:inline-block;background:#2a2a33;color:#ececf1;font-size:13px;font-weight:600;border-radius:8px;padding:8px 12px;cursor:pointer;white-space:nowrap}
+#fotos .fi label input{display:none}
+#fotos .tr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#fotos .tr input[type=text]{width:150px}
+#fotos .tr label{display:inline-block;background:#2a2a33;color:#ececf1;font-size:13px;font-weight:600;border-radius:8px;padding:9px 12px;cursor:pointer}
+#fotos .tr label input{display:none}
+</style>
 </head>
 <body>
 <div class="box">
@@ -40,6 +52,14 @@
     <div class="msg" id="lmsg"></div>
     <div class="sub" style="text-align:left;margin:0">Como colar: abra a planilha, aba <b>APONTAMENTO</b>, clique na primeira célula vazia da coluna <b>Data</b> e aperte <b>Ctrl + V</b>. Depois clique em <b>Marcar como colados</b>.</div>
     <button class="sec" id="lok" type="button" disabled>Marcar como colados</button>
+  </div>
+  <div class="card" id="fotos" hidden style="margin-top:16px">
+    <h1>Fotos das logos (personalizados)</h1>
+    <div class="sub" id="fcnt">Carregando…</div>
+    <div class="fl" id="flist"></div>
+    <div class="sub" style="text-align:left;margin:0">Trocar a foto de um pedido (quando a foto está errada):</div>
+    <div class="tr"><input id="fped" type="text" inputmode="numeric" placeholder="Nº do pedido" aria-label="Número do pedido"><label>Escolher foto<input id="ffile" type="file" accept="image/*"></label></div>
+    <div class="msg" id="fmsg"></div>
   </div>
   <div class="card" style="margin-top:16px;padding:16px 24px" hidden>
     <button class="sec" id="sair" type="button">Sair</button>
@@ -263,8 +283,8 @@ return { columns: ['id', 'grupo', 'modelo', 'cod_mp', 'cod_pa', 'qtd', 'status',
     var adm = u && ADMINS.indexOf((u.email || '').toLowerCase()) >= 0;
     $('login').hidden = !!adm; $('envio').hidden = !adm;
     if (u && !adm) { dizer('msg1', 'Este usuário não pode atualizar o painel.', 'erro'); auth.signOut(); }
-    $('lanc').hidden = !adm; $('sair').parentNode.hidden = !adm;
-    if (adm) { $('quem').textContent = u.email; mostrarAtual(); ouvir(); }
+    $('lanc').hidden = !adm; $('sair').parentNode.hidden = !adm; $('fotos').hidden = !adm;
+    if (adm) { $('quem').textContent = u.email; mostrarAtual(); ouvir(); fotosIniciar(); }
   });
 
   $('login').addEventListener('submit', function(){
@@ -312,6 +332,102 @@ return { columns: ['id', 'grupo', 'modelo', 'cod_mp', 'cod_pa', 'qtd', 'status',
     b.commit().then(function(){ dizer('lmsg', 'Pronto! Marcados como colados na planilha.', 'ok'); }).catch(function(e){ console.error(e); $('lok').disabled = false; dizer('lmsg', 'Não foi possível marcar. Tente de novo.', 'erro'); });
   };
 
+  // ---- ligação pedido → foto da logo (código + nome do cliente) ----
+  function lgT(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim().split(' ').filter(function(w){ return w && !/^(E|DE|DA|DO)$/.test(w); }); }
+  function nomeLogo(desc){ var m = String(desc || '').match(/SERIGRAF(?:IA|ADO|ADA)\s+(.+)$/i); return m ? m[1].replace(/\s+/g, ' ').trim() : ''; }
+  function lgLev(a, b){ if (Math.abs(a.length - b.length) > 1) return 9; var p = [], c, i, j; for (j = 0; j <= b.length; j++) p[j] = j; for (i = 1; i <= a.length; i++){ c = [i]; for (j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; }
+  function acharLogo(L, cods, nome, soCod){
+    var nj = lgT(nome).join(''); if (nj.length < 2) return null;
+    cods = (cods || []).map(function(c){ return String(c || '').trim(); }).filter(Boolean);
+    var best = null, bs = 0;
+    (L || []).forEach(function(x){
+      var t = lgT(x.pasta), hit = 0;
+      for (var a = 0; a < t.length && hit < 2; a++) for (var b = a + 1; b <= Math.min(t.length, a + 5) && hit < 2; b++){
+        var cj = t.slice(a, b).join('');
+        if (cj === nj) hit = 2; else if (nj.length >= 5 && cj[0] === nj[0] && lgLev(nj, cj) <= 1) hit = 1;
+      }
+      var mc = cods.indexOf(String(x.cod)) >= 0;
+      if (!hit || (!mc && (hit === 1 || soCod))) return; // parecido (erro de digitação) só vale com o mesmo código
+      var sc = (mc ? 10 : 0) + hit * 2 + (x.src === 'admin' ? 1 : 0);
+      if (sc > bs || (sc === bs && best && (x.ts || 0) > (best.ts || 0))) { bs = sc; best = x; }
+    });
+    return best;
+  }
+
+  // ---- fotos das logos: lista dos personalizados sem foto e envio pelo Admin ----
+  var FD = null, FLOG = [], fOuvindo = false;
+  function fHoje(n){ var d = new Date(Date.now() - n * 864e5); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function fotosIniciar(){
+    if (fOuvindo) return; fOuvindo = true;
+    col.doc('meta').get().then(function(m){
+      if (!m.exists) throw new Error('sem');
+      var ps = []; for (var i = 0; i < m.data().partes; i++) ps.push(col.doc('p' + i).get());
+      return Promise.all(ps);
+    }).then(function(ds){ FD = JSON.parse(ds.map(function(d){ return d.data().s; }).join('')); fotosLista(); })
+      .catch(function(e){ console.error(e); $('fcnt').textContent = 'Não consegui ler os pedidos do painel.'; });
+    db.collection('logos').onSnapshot(function(s){ FLOG = s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }); fotosLista(); },
+      function(e){ console.error(e); $('fcnt').textContent = e && e.code === 'permission-denied' ? 'Falta colar a regra das fotos no Firebase.' : 'Não consegui ler as fotos.'; });
+  }
+  function fPedidos(){
+    var P = {}, BLc = {};
+    (FD && FD.pcp || []).forEach(function(r){ var p = String(r.pedido || '').trim(); if (/^\d{4,}$/.test(p)) (P[p] = P[p] || []).push(r); });
+    (FD && FD.vendas || []).forEach(function(v){ if (v.ped && !BLc[v.ped]) BLc[v.ped] = v.cli || ''; });
+    return { P: P, C: BLc };
+  }
+  function fInfo(p, X){
+    var L = X.P[p] || [], nome = '', cods = [], cod = String((L[0] || {}).cod_pa || '');
+    L.forEach(function(r){ cods.push(r.cod_pa, r.cod_mp); if (!nome) { nome = nomeLogo(r.modelo); if (nome) cod = String(r.cod_pa || ''); } });
+    var lg = null, alvo = nome;
+    if (nome) lg = acharLogo(FLOG, cods, nome);
+    else { var w = lgT(X.C[p] || ''); alvo = w.join(' '); for (var k = Math.min(w.length, 4); k >= 1 && !lg; k--){ var c = w.slice(0, k).join(' '); if (c.replace(/ /g, '').length >= 3) lg = acharLogo(FLOG, cods, c, true); } }
+    return { L: L, nome: nome, alvo: alvo, lg: lg, cod: cod };
+  }
+  function fotosLista(){
+    if (!FD) return;
+    var X = fPedidos(), lim = fHoje(30), G = {}, box = $('flist'); box.replaceChildren();
+    Object.keys(X.P).forEach(function(p){
+      var L = X.P[p]; if (!L.some(function(r){ return !r.fim || r.fim >= lim; })) return;
+      var f = fInfo(p, X); if (f.lg || !f.alvo) return;
+      var k = f.cod + '|' + f.alvo; (G[k] = G[k] || { f: f, peds: [] }).peds.push(p);
+    });
+    var ks = Object.keys(G);
+    $('fcnt').textContent = ks.length ? ks.length + (ks.length > 1 ? ' logos de pedidos em aberto ainda sem foto. Escolha a foto de cada uma:' : ' logo de pedido em aberto ainda sem foto. Escolha a foto:') : 'Todos os personalizados em aberto já têm foto da logo.';
+    ks.forEach(function(k){
+      var g = G[k], it = document.createElement('div'), tx = document.createElement('div'), b = document.createElement('b'), d = document.createElement('div'), lb = document.createElement('label'), inp = document.createElement('input');
+      it.className = 'fi'; b.textContent = g.f.nome || g.f.alvo; d.className = 'd';
+      d.textContent = 'Pedido ' + g.peds.join(', ') + ' · código ' + g.f.cod + ' · ' + (g.f.L[0].modelo || '');
+      tx.append(b, d); inp.type = 'file'; inp.accept = 'image/*'; lb.append('Escolher foto', inp);
+      inp.onchange = function(){ if (inp.files[0]) fSubir(inp.files[0], g.f, 'Foto de "' + (g.f.nome || g.f.alvo) + '"'); };
+      it.append(tx, lb); box.appendChild(it);
+    });
+  }
+  function fReduzir(file){
+    return new Promise(function(ok, no){
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function(){ var k = Math.min(1, 960 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', 0.75)); };
+      im.onerror = function(){ URL.revokeObjectURL(u); no(new Error('img')); };
+      im.src = u;
+    });
+  }
+  function fSubir(file, f, rot){
+    dizer('fmsg', 'Enviando a foto…');
+    var id = ('ad_' + f.cod + '_' + lgT(f.alvo).join('_')).slice(0, 140);
+    fReduzir(file).then(function(img){
+      var b = db.batch();
+      b.set(db.collection('logos').doc(id), { pasta: f.cod + ' - PERSONALIZADO - ' + f.alvo, cod: f.cod, fab: '', src: 'admin', ts: Date.now(), por: auth.currentUser.email });
+      b.set(db.collection('logoimg').doc(id), { img: img });
+      return b.commit();
+    }).then(function(){ dizer('fmsg', rot + ' enviada! Já aparece para o comercial.', 'ok'); })
+      .catch(function(e){ console.error(e); dizer('fmsg', e && e.message === 'img' ? 'Este arquivo não é uma foto.' : e && e.code === 'permission-denied' ? 'Falta colar a regra das fotos no Firebase.' : 'Não enviou. Tente de novo.', 'erro'); });
+  }
+  $('ffile').onchange = function(){
+    var file = this.files[0], p = $('fped').value.replace(/\D/g, ''); this.value = '';
+    if (!file) return;
+    if (!FD) { dizer('fmsg', 'Espere carregar os pedidos.', 'erro'); return; }
+    var X = fPedidos(); if (!X.P[p]) { dizer('fmsg', 'Pedido ' + (p || '—') + ' não está na planilha de personalizados.', 'erro'); return; }
+    var f = fInfo(p, X); if (!f.alvo) { dizer('fmsg', 'Não achei o nome da logo nem o cliente deste pedido.', 'erro'); return; }
+    fSubir(file, f, 'Foto do pedido ' + p);
+  };
   $('arq').addEventListener('change', function(){
     lido = null; $('env').disabled = true; dizer('msg2', '');
     var file = this.files[0]; if (!file) return;
@@ -320,13 +436,22 @@ return { columns: ['id', 'grupo', 'modelo', 'cod_mp', 'cod_pa', 'qtd', 'status',
       try {
         var t = String(r.result), g = '';
         var mg = t.match(/window\.WD_GERADO\s*=\s*("(?:[^"\\]|\\.)*")/); if (mg) g = JSON.parse(mg[1]);
+        var kl = t.indexOf('window.WD_LOGOS=');
+        if (kl >= 0 && t.indexOf('window.WD_DADOS=') < 0) {
+          var so = JSON.parse(t.slice(kl + 16).trim().replace(/;\s*$/, ''));
+          if (!Array.isArray(so) || !so.length) throw 0;
+          lido = { soFotos: true, logos: so }; $('env').disabled = false;
+          dizer('msg2', 'Arquivo de fotos ok (' + so.length + ' fotos de logo). Clique em Enviar.', 'ok'); return;
+        }
         var k = t.indexOf('window.WD_DADOS='); if (k < 0) throw 0;
         var j = t.slice(k + 16).trim().replace(/;\s*$/, '');
         var d = JSON.parse(j);
         if (!d.producao || !d.apont) throw 0;
-        lido = { gerado: g, json: j };
+        var lg = Array.isArray(d.logos) ? d.logos : [];
+        if (lg.length) { delete d.logos; j = JSON.stringify(d); }
+        lido = { gerado: g, json: j, logos: lg };
         $('env').disabled = false;
-        dizer('msg2', 'Arquivo ok' + (g ? ' (gerado em ' + g + ')' : '') + '. Clique em Enviar.', 'ok');
+        dizer('msg2', 'Arquivo ok' + (g ? ' (gerado em ' + g + ')' : '') + (lg.length ? ' com ' + lg.length + ' fotos de logo' : '') + '. Clique em Enviar.', 'ok');
       } catch (e) { dizer('msg2', 'Este arquivo não é o dados.js do painel.', 'erro'); }
     };
     r.readAsText(file, 'utf-8');
@@ -379,11 +504,26 @@ return { columns: ['id', 'grupo', 'modelo', 'cod_mp', 'cod_pa', 'qtd', 'status',
     if (!lido) return;
     $('env').disabled = true; dizer('msg2', 'Enviando...');
     var T = 300000, partes = [], b = db.batch();
-    for (var i = 0; i < lido.json.length; i += T) partes.push(lido.json.slice(i, i + T));
+    for (var i = 0; i < (lido.json || '').length; i += T) partes.push(lido.json.slice(i, i + T));
     partes.forEach(function(s, n){ b.set(col.doc('p' + n), { s: s }); });
     b.set(col.doc('meta'), { partes: partes.length, gerado: lido.gerado || new Date().toLocaleString('pt-BR'), enviado: firebase.firestore.FieldValue.serverTimestamp() });
+    var fotos = lido.logos || [];
+    if (lido.soFotos) { b = { commit: function(){ return Promise.resolve(); } }; }
     b.commit().then(function(){
-      dizer('msg2', 'Pronto! O painel já está atualizado.', 'ok'); mostrarAtual();
+      if (!fotos.length) { dizer('msg2', 'Pronto! O painel já está atualizado.', 'ok'); mostrarAtual(); return; }
+      if (!lido.soFotos) mostrarAtual();
+      var subir = function(i){
+        if (i >= fotos.length) return Promise.resolve();
+        dizer('msg2', (lido.soFotos ? '' : 'Dados enviados. ') + 'Enviando as fotos das logos… ' + Math.min(i + 4, fotos.length) + ' de ' + fotos.length);
+        var b2 = db.batch();
+        fotos.slice(i, i + 4).forEach(function(x){
+          b2.set(db.collection('logos').doc(x.id), { pasta: x.pasta, cod: String(x.cod || ''), fab: x.fab || '', src: 'sp', ts: x.ts || Date.now(), por: auth.currentUser.email });
+          b2.set(db.collection('logoimg').doc(x.id), { img: x.img });
+        });
+        return b2.commit().then(function(){ return subir(i + 4); });
+      };
+      return subir(0).then(function(){ dizer('msg2', lido.soFotos ? 'Pronto! As ' + fotos.length + ' fotos das logos já estão no painel do comercial.' : 'Pronto! O painel e as ' + fotos.length + ' fotos das logos já estão atualizados.', 'ok'); })
+        .catch(function(e){ console.error(e); dizer('msg2', (lido.soFotos ? 'As fotos não foram enviadas. ' : 'Os dados do painel foram enviados, mas as fotos não. ') + (e && e.code === 'permission-denied' ? 'Falta colar a regra das fotos no Firebase.' : 'Tente enviar de novo.'), 'erro'); $('env').disabled = false; });
     }).catch(function(e){
       console.error(e); $('env').disabled = false;
       dizer('msg2', e && e.code === 'permission-denied' ? 'Sem permissão para enviar.' : 'Falhou. Tente de novo.', 'erro');
