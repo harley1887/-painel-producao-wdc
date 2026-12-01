@@ -808,7 +808,7 @@ html,body{margin:0;background:#0b0b0f;}
           <select class="mg-in" id="fu-lin" aria-label="Linha" style="max-width:160px"><option value="">Todas as linhas</option><option value="1">Linha 01</option><option value="2">Linha 02</option><option value="3">Linha 03</option><option value="4">Linha 04</option></select>
           <select class="mg-in" id="fu-tp" aria-label="Tipo" style="max-width:190px"><option value="">Todos os tipos</option><option value="p">Pedido</option><option value="s">Serigrafia</option><option value="e">Estoque</option></select>
         </div>
-        <div class="wd-tbl-wrap" style="max-height:420px;overflow:auto"><table class="wd-tbl" id="fu-tbl"><thead><tr><th>Programada</th><th>Linha</th><th>OP</th><th>Tipo</th><th>Pedido</th><th class="n">Valor</th><th>Vendedor</th><th>Código</th><th>Descrição</th><th class="n">Qtd</th><th class="n">Tempo</th><th>Término previsto</th></tr></thead><tbody id="fu-tb"></tbody></table></div>
+        <div class="wd-tbl-wrap" style="max-height:420px;overflow:auto"><table class="wd-tbl" id="fu-tbl"><thead><tr><th>Programada</th><th>Linha</th><th>OP</th><th>Tipo</th><th>Pedido</th><th class="n">Valor</th><th>Vendedor</th><th>Cliente</th><th>Código</th><th>Descrição</th><th class="n">Qtd</th><th class="n">Tempo</th><th>Término previsto</th></tr></thead><tbody id="fu-tb"></tbody></table></div>
         <p class="wd-note" id="fu-nota"></p>
       </div>
       <div class="wd-card" id="mg-lista">
@@ -2486,7 +2486,7 @@ html,body{margin:0;background:#0b0b0f;}
   }
   function andDel(li, op) { if (!FB.and || !li) return; const cur = (window.WD_AND || []).find((x) => x._id === 'L' + li); if (cur && (!op || cur.op === op)) FB.and.doc('L' + li).delete().catch((e) => console.error(e)); }
   // pedido e valor da OP em produção (pedido do formulário ou da planilha de produção; valor do PCP)
-  let ipRef = null; const IP = { ped: new Map(), pap: new Map(), vpc: new Map(), vcod: new Map(), vop: new Map(), vpp: new Map(), pers: new Set(), pcod: new Set(), vped: new Map() };
+  let ipRef = null; const IP = { ped: new Map(), pap: new Map(), vpc: new Map(), vcod: new Map(), vop: new Map(), vpp: new Map(), pers: new Set(), pcod: new Set(), vped: new Map(), cped: new Map() };
   function nomeLogoP(desc){
     var s = String(desc || '').replace(/\s+/g, ' ').trim(), m = s.match(/SERIGRAF(?:IA|ADO|ADA)\s+(.+)$/i);
     if (m) return m[1].trim();
@@ -2501,10 +2501,11 @@ html,body{margin:0;background:#0b0b0f;}
   const ehSerig = (x) => !!(x.pers || x.cli || IP.pers.has(x.data + '|' + Number(x.linha) + '|' + x.cod) || IP.pcod.has(String(x.cod)) || /SERIGRAF|PERSONALIZ/i.test(String(x.desc || '')));
   function infoPed(x) {
     const D = window.WD_DADOS || {};
-    if (D !== ipRef) { ipRef = D; IP.ped.clear(); IP.pap.clear(); IP.vpc.clear(); IP.vcod.clear(); IP.vop.clear(); IP.vpp.clear(); IP.pers.clear(); IP.pcod.clear(); IP.vped.clear();
+    if (D !== ipRef) { ipRef = D; IP.ped.clear(); IP.pap.clear(); IP.vpc.clear(); IP.vcod.clear(); IP.vop.clear(); IP.vpp.clear(); IP.pers.clear(); IP.pcod.clear(); IP.vped.clear(); IP.cped.clear();
       { // vendedor do pedido: coluna VENDEDOR do PCP (nome ou código); sem nada, o vendedor que já atendeu a logo
         const VC = D.vend_cod || {}, VL = D.vend_logo || {}, vk = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim().split(' ').filter((w) => w && !/^(E|DE|DA|DO)$/.test(w)).join('');
         (D.pcp || []).forEach((r) => { const p = String(r.pedido || '').trim(), c = String(r.vcod || '').trim(); if (p && c && !IP.vped.get(p)) IP.vped.set(p, /^\d+$/.test(c) ? (VC[c] || 'Cód. ' + c) : c); });
+        (D.pcp || []).forEach((r) => { const p = String(r.pedido || '').trim(), n = nomeLogoP(r.modelo); if (p && n && !IP.cped.get(p)) IP.cped.set(p, n); });
         (D.pcp || []).forEach((r) => { const p = String(r.pedido || '').trim(); if (!p || IP.vped.get(p)) return; const k = vk(nomeLogoP(r.modelo)); if (k && VL[k]) IP.vped.set(p, VL[k].v); }); }
       (D.producao || []).forEach((r) => { if (/PERSONALIZ/i.test(String(r.fabricante || r.fab_planilha || ''))) IP.pers.add(r.data + '|' + Number(r.linha) + '|' + r.cod_pa); });
       (D.pcp || []).forEach((r) => { if (r.cod_pa) IP.pcod.add(String(r.cod_pa)); });
@@ -2517,7 +2518,7 @@ html,body{margin:0;background:#0b0b0f;}
     if (!p) return { ped: '' };
     const bl = (bo && bo.ped === p ? bo : null) || IP.vpp.get(p + '|' + x.cod);
     let vu = bl && bl.u > 0 ? bl.u : (IP.vpc.get(p + '|' + x.cod) || 0), aprox = false; if (!vu && IP.vcod.get(String(x.cod))) { vu = IP.vcod.get(String(x.cod)); aprox = true; }
-    return { ped: p, aprox, tot: vu * (Number(x.qtd) || 0), vend: (bl && bl.vend) || IP.vped.get(p) || '', cli: (bl ? bl.cli : '') || x.cli || '' };
+    return { ped: p, aprox, tot: vu * (Number(x.qtd) || 0), vend: (bl && bl.vend) || IP.vped.get(p) || '', cli: (bl ? bl.cli : '') || x.cli || IP.cped.get(p) || '' };
   }
 
   // término previsto: soma o tempo previsto a partir do início, só no horário de trabalho (seg–sex, 08–12 e 13–17)
@@ -2554,7 +2555,7 @@ html,body{margin:0;background:#0b0b0f;}
       if (x.par) c.appendChild(el2('div', 'pr', '● ' + x.par.mot + ' · há ' + Math.max(0, Math.round((Date.now() - x.par.t) / 60000)) + ' min'));
       { const ip = infoPed(x); if (ip.ped) { const pd = el2('div', 'ped'), l1 = el2('div'); l1.append(el2('b', '', 'Pedido ' + ip.ped), document.createTextNode(ip.tot ? ' · ' + (ip.aprox ? '≈ ' : '') + brl2.format(ip.tot) : '')); pd.appendChild(l1);
         if (ip.vend) { const l2 = el2('div', 'pv'); l2.append(el2('i', '', 'Vendedor '), document.createTextNode(nomeBonito(ip.vend))); pd.appendChild(l2); }
-        if (ip.cli) { const l3 = el2('div', 'pv'); l3.append(el2('i', '', 'Cliente '), document.createTextNode(nomeBonito(ip.cli))); l3.title = ip.cli; pd.appendChild(l3); }
+        if (ip.cli) { const l3 = el2('div', 'pv'); l3.append(el2('i', '', 'Cliente '), document.createTextNode(ip.cli)); l3.title = ip.cli; pd.appendChild(l3); }
         c.insertBefore(pd, c.children[2]); } }
       { const eq = [x.ali, x.int, x.emb].filter(Boolean), row = el2('div', 'tfim'); row.appendChild(el2('span', 'ds', eq.join(' · ')));
         const fp = fimPrevisto(x.ini, prev); if (fp) { const atras = fp.dias === 0 && nm > fp.min; const f = el2('span', 'fp' + (atras ? ' late' : ''), (atras ? 'atrasada · ' : 'termina ') + fp.txt); f.title = 'Término previsto: início + tempo previsto, no horário de trabalho (08–12 e 13–17)'; row.appendChild(f); }
@@ -2602,7 +2603,7 @@ html,body{margin:0;background:#0b0b0f;}
     let pc = 0, tot = 0, np = 0; L.forEach((x) => { pc += Number(x.r.qtd_prog) || 0; if (x.ip.ped) { np++; tot += x.ip.tot || 0; } });
     $('fu-n').textContent = L.length + (L.length === 1 ? ' OP programada' : ' OPs programadas') + ' · ' + nf.format(pc) + ' peças' + (np ? ' · ' + np + ' p/ pedido · ' + brl2.format(tot) : '');
     $('fu-nota').textContent = 'Programação de ' + (window.WD_GERADO || '—') + (D.vendas_ger ? ' · valores e vendedores do Backlog de ' + D.vendas_ger : '') + '. A OP sai daqui quando a linha começa (vai para Em produção) e some de vez quando é salva. Término previsto: fila de cada linha, seg–sex, 08–12 e 13–17. Verde = termina no dia programado; amarelo = passa para outro dia.';
-    if (!L.length) { const tr = document.createElement('tr'), c0 = document.createElement('td'); c0.colSpan = 12; c0.textContent = 'Nenhuma OP programada nesse período.'; c0.style.color = 'var(--muted)'; tr.appendChild(c0); tb.replaceChildren(tr); return; }
+    if (!L.length) { const tr = document.createElement('tr'), c0 = document.createElement('td'); c0.colSpan = 13; c0.textContent = 'Nenhuma OP programada nesse período.'; c0.style.color = 'var(--muted)'; tr.appendChild(c0); tb.replaceChildren(tr); return; }
     const TT = { s: ['Serigrafia', '#c4b5fd'], p: ['Pedido', '#1ed99b'], e: ['Estoque', '#6fb0ff'] };
     tb.replaceChildren(...L.map((x) => {
       const r = x.r, ip = x.ip, tr = document.createElement('tr'), td = (t, c) => { const e = document.createElement('td'); e.textContent = t; if (c) e.className = c; tr.appendChild(e); return e; };
@@ -2610,7 +2611,7 @@ html,body{margin:0;background:#0b0b0f;}
       const tc = td(TT[x.tipo][0]); tc.style.color = TT[x.tipo][1]; tc.style.fontWeight = '600';
       const pe = td(ip.ped || '—'); if (ip.ped) { pe.style.color = '#fbbf24'; pe.style.fontWeight = '600'; } if (ip.cli) pe.title = nomeBonito(ip.cli);
       const vt = td(ip.ped && ip.tot ? (ip.aprox ? '≈ ' : '') + brl2.format(ip.tot) : '—', 'n');
-      td(ip.vend ? nomeBonito(ip.vend) : '—'); td(r.cod_pa || ''); const dd = td(x.desc || '—', 'fds'); dd.title = x.desc || '';
+      td(ip.vend ? nomeBonito(ip.vend) : '—'); td(ip.cli || '—'); td(r.cod_pa || ''); const dd = td(x.desc || '—', 'fds'); dd.title = x.desc || '';
       td(nf.format(r.qtd_prog || 0), 'n'); td(x.prev ? Math.floor(x.prev / 60) + 'h' + pad(Math.floor(x.prev % 60)) : '—', 'n');
       const mesmo = isoD(x.fim) === r.data, pf = td((isoD(x.fim) === h ? 'Hoje ' : ddD(x.fim) + ' ') + hmD(x.fim)); pf.style.fontWeight = '600'; pf.style.color = mesmo ? '#1ed99b' : '#fbbf24'; pf.title = 'Entra na linha ' + ddD(x.ini) + ' ' + hmD(x.ini);
       return tr;

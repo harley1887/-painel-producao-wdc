@@ -180,7 +180,7 @@
         <select id="lc-lin" aria-label="Linha"><option value="">Todas as linhas</option><option value="1">Linha 01</option><option value="2">Linha 02</option><option value="3">Linha 03</option><option value="4">Linha 04</option></select>
         <select id="lc-tp" aria-label="Tipo"><option value="">Pedido e estoque</option><option value="p">Só pedidos</option><option value="e">Só estoque</option></select>
       </div>
-      <div class="lv-tw"><table class="lv-tb"><thead><tr><th>Programada</th><th>Linha</th><th>OP</th><th>Tipo</th><th>Pedido</th><th class="n">Valor</th><th>Vendedor</th><th>Código</th><th>Descrição</th><th class="n">Qtd</th><th class="n">Tempo</th><th>Término previsto</th></tr></thead><tbody id="lc-tb"></tbody></table></div>
+      <div class="lv-tw"><table class="lv-tb"><thead><tr><th>Programada</th><th>Linha</th><th>OP</th><th>Tipo</th><th>Pedido</th><th class="n">Valor</th><th>Vendedor</th><th>Cliente</th><th>Código</th><th>Descrição</th><th class="n">Qtd</th><th class="n">Tempo</th><th>Término previsto</th></tr></thead><tbody id="lc-tb"></tbody></table></div>
       <div class="lv-nota" id="lc-ger"></div>
     </section>
     </div>
@@ -253,7 +253,7 @@
       c.append(t, mk('div', 'op', 'OP ' + x.op + ' · ' + nf.format(x.qtd || 0) + (Number(x.qtd) === 1 ? ' peça' : ' peças')), mk('div', 'ds', (x.cod || '') + (x.desc ? ' · ' + x.desc : '')), es, b, tm);
       var ip = infoPed(x.data, x.linha, x.cod, x.ped, x.qtd, x.op); if (ip.ped) { var pd = mk('div', 'ped'), l1 = mk('div'); l1.append(mk('b', '', 'Pedido ' + ip.ped), document.createTextNode(ip.tot ? ' · ' + (ip.aprox ? '≈ ' : '') + brl.format(ip.tot) : '')); pd.appendChild(l1);
         if (ip.vend) { var l2 = mk('div', 'pv'); l2.append(mk('i', '', 'Vendedor '), document.createTextNode(nomeBonito(ip.vend))); pd.appendChild(l2); }
-        var cl = ip.cli || x.cli; if (cl) { var l3 = mk('div', 'pv'); l3.append(mk('i', '', 'Cliente '), document.createTextNode(nomeBonito(cl))); l3.title = cl; pd.appendChild(l3); }
+        var cl = ip.cli || x.cli; if (cl) { var l3 = mk('div', 'pv'); l3.append(mk('i', '', 'Cliente '), document.createTextNode(cl)); l3.title = cl; pd.appendChild(l3); }
         c.insertBefore(pd, c.children[2]); }
       var fp = fimPrevisto(x.ini, prev); if (fp) { var atras = fp.dias === 0 && nm > fp.min; var rw = mk('div', 'tfim'); rw.append(mk('span', '', ''), mk('span', 'fp' + (atras ? ' late' : ''), (atras ? 'atrasada · ' : 'termina ') + fp.txt)); c.appendChild(rw); }
       if (x.par) c.appendChild(mk('div', 'pr', '● ' + x.par.mot + ' · há ' + Math.max(0, Math.round((Date.now() - x.par.t) / 60000)) + ' min'));
@@ -277,10 +277,11 @@
       if (r.pedido) VPC[String(r.pedido) + '|' + r.cod_pa] = { vu: v, vend: r.vendedor || '' }; if (v > 0) VCOD[String(r.cod_pa)] = v; });
   }
   // vendedor pela logo: quando o pedido não está no Backlog, usa o vendedor que já atendeu aquela logo
-  var VLG = {}, PLG = {}, VCD = {}, PVC = {};
+  var VLG = {}, PLG = {}, VCD = {}, PVC = {}, PLN = {};
+  window.WDC = function(p){ return PLN[String(p || '').trim()] || ''; };
   function vkey(n){ return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim().split(' ').filter(function(w){ return w && !/^(E|DE|DA|DO)$/.test(w); }).join(''); }
   function indexarVend(){
-    VLG = {}; PLG = {}; VCD = {}; PVC = {}; var VB = {};
+    VLG = {}; PLG = {}; VCD = {}; PVC = {}; PLN = {}; var VB = {};
     Object.keys(D.vend_logo || {}).forEach(function(k){ VLG[k] = D.vend_logo[k]; });
     (D.vendas || []).forEach(function(v){ if (v.vend) VB[String(v.ped)] = v.vend; });
     Object.keys(D.vend_cod || {}).forEach(function(k){ VCD[k] = D.vend_cod[k]; });
@@ -288,7 +289,7 @@
     Object.keys(PVC).forEach(function(p){ var c = PVC[p]; if (!VB[p]) VB[p] = /^\d+$/.test(c) ? (VCD[c] || '') : c; if (!VB[p]) delete VB[p]; });
     (D.pcp || []).forEach(function(r){
       var nm = window.WDNL ? window.WDNL(r.modelo) : '', p = String(r.pedido || '').trim(); if (!nm || !p) return;
-      var k = vkey(nm); if (!k) return; PLG[p] = k;
+      var k = vkey(nm); if (!k) return; PLG[p] = k; if (!PLN[p]) PLN[p] = nm;
       if (VB[p]) { var d = r.inicio || r.fim || ''; if (!VLG[k] || String(VLG[k].d || '') <= d) VLG[k] = { v: VB[p], n: nm, ped: p, d: d }; }
     });
   }
@@ -303,7 +304,7 @@
     if (!p) return { ped: '' };
     var bl = (bo && bo.ped === p ? bo : null) || VPP[p + '|' + cod];
     var o = VPC[p + '|' + cod], vu = bl && bl.u > 0 ? bl.u : (o && o.vu > 0 ? o.vu : 0), aprox = false; if (!vu && VCOD[String(cod)]) { vu = VCOD[String(cod)]; aprox = true; }
-    return { ped: p, vu: vu, aprox: aprox, tot: vu * (Number(qtd) || 0), vend: (bl && bl.vend) || (o && o.vend) || window.WDV(p), cli: bl ? bl.cli : '' };
+    return { ped: p, vu: vu, aprox: aprox, tot: vu * (Number(qtd) || 0), vend: (bl && bl.vend) || (o && o.vend) || window.WDV(p), cli: (bl && bl.cli) || window.WDC(p) };
   }
   function carregar(){
     db.collection('painel').doc('meta').get().then(function(m){
@@ -339,7 +340,7 @@
   // lançamentos futuros: OPs programadas que ainda não entraram na linha
   function lista(){
     var tb = $('lc-tb');
-    if (!D) { var t1 = mk('tr'), c1 = mk('td', '', 'Carregando a programação…'); c1.colSpan = 12; c1.style.color = '#8f94a3'; t1.appendChild(c1); tb.replaceChildren(t1); return; }
+    if (!D) { var t1 = mk('tr'), c1 = mk('td', '', 'Carregando a programação…'); c1.colSpan = 13; c1.style.color = '#8f94a3'; t1.appendChild(c1); tb.replaceChildren(t1); return; }
     var h = hoje(), dias = Number($('lc-per').value), d1 = new Date(Date.now() + dias * 864e5), ate = dias >= 999 ? '9999' : d1.getFullYear() + '-' + pad(d1.getMonth() + 1) + '-' + pad(d1.getDate());
     var q = $('lc-op').value.trim().toLowerCase(), li = $('lc-lin').value, tp = $('lc-tp').value;
     var feito = {}; LC.forEach(function(r){ if (r.fim) feito[r.data + '|' + Number(r.linha) + '|' + String(r.op).trim()] = 1; });
@@ -371,14 +372,14 @@
     var pecas = 0, tot = 0, np = 0; L.forEach(function(x){ pecas += Number(x.r.qtd_prog) || 0; if (x.ip.ped) { np++; tot += x.ip.tot || 0; } });
     $('lc-n').textContent = L.length + (L.length === 1 ? ' OP programada' : ' OPs programadas') + ' · ' + nf.format(pecas) + ' peças' + (np ? ' · ' + np + ' p/ pedido · ' + brl.format(tot) : '');
     $('lc-ger').textContent = GER ? 'Programação atualizada em ' + GER + (D.vendas_ger ? ' · valores e vendedores do Backlog de ' + D.vendas_ger : '') + '. Mostra só as OPs que ainda vão entrar na linha; quando a linha começa a OP ela sai daqui, e quando conclui sai do quadro. Previsão de término: soma o tempo previsto das OPs na fila de cada linha, de segunda a sexta, 08:00–12:00 e 13:00–17:00. Verde = termina no dia programado; amarelo = passa para outro dia.' : '';
-    if (!L.length) { var t0 = mk('tr'), c0 = mk('td', '', 'Nenhuma OP programada nesse período.'); c0.colSpan = 12; c0.style.color = '#8f94a3'; t0.appendChild(c0); tb.replaceChildren(t0); return; }
+    if (!L.length) { var t0 = mk('tr'), c0 = mk('td', '', 'Nenhuma OP programada nesse período.'); c0.colSpan = 13; c0.style.color = '#8f94a3'; t0.appendChild(c0); tb.replaceChildren(t0); return; }
     tb.replaceChildren.apply(tb, L.map(function(x){
       var r = x.r, ip = x.ip, tr = mk('tr'), td = function(t, c){ var e = mk('td', c, t); tr.appendChild(e); return e; };
       td(br(r.data)); td('L' + pad(r.linha)); td(r.op || '—');
       var sg = ehSerig(r.data, r.linha, r.cod_pa, x.ds), tp0 = td(sg ? 'Serigrafia' : ip.ped ? 'Pedido' : 'Estoque'); tp0.style.color = sg ? '#c4b5fd' : ip.ped ? '#1ed99b' : '#6fb0ff'; tp0.style.fontWeight = '600';
       var pc = td(ip.ped || '—'); if (ip.cli) pc.title = nomeBonito(ip.cli); pc.style.color = ip.ped ? '#fbbf24' : '#8f94a3'; pc.style.fontWeight = ip.ped ? '600' : '';
       var vt = td(ip.ped && ip.tot ? (ip.aprox ? '≈ ' : '') + brl.format(ip.tot) : '—', 'n'); if (ip.ped && ip.vu) vt.title = brl.format(ip.vu) + ' por peça' + (ip.aprox ? ' (último valor deste código)' : '');
-      td(ip.vend ? nomeBonito(ip.vend) : '—'); td(r.cod_pa || ''); var d = td(x.ds || '—', 'ds'); d.title = x.ds;
+      td(ip.vend ? nomeBonito(ip.vend) : '—'); td(ip.cli || '—'); td(r.cod_pa || ''); var d = td(x.ds || '—', 'ds'); d.title = x.ds;
       td(nf.format(r.qtd_prog || 0), 'n'); td(x.prev ? hm(x.prev) : '—', 'n');
       var mesmo = isoDe(x.fim) === r.data, hojeF = isoDe(x.fim) === h;
       var pf = td((hojeF ? 'Hoje ' : ddmm(x.fim) + ' ') + hhmm(x.fim)); pf.title = 'Entra na linha ' + (isoDe(x.ini) === h ? 'hoje ' : ddmm(x.ini) + ' ') + hhmm(x.ini) + ' · termina ' + ddmm(x.fim) + ' ' + hhmm(x.fim);
@@ -551,7 +552,7 @@
     var kv = mk('div', 'pp-kv'), kvi = function(k, v, c){ var d = mk('div', c); d.append(document.createTextNode(k), mk('b', '', v)); kv.appendChild(d); };
     var qtd = L.reduce(function(a, r){ return a + (Number(r.qtd) || 0); }, 0);
     var vb = b.reduce(function(a, x){ return a + (Number(x.valor) || 0); }, 0), vp = L.reduce(function(a, r){ return a + (Number(r.qtd) || 0) * (Number(r.vunit) || 0); }, 0);
-    kvi('Pedido', p, 'kp'); kvi('Cliente', b0 && b0.cli ? bonito(b0.cli) : bonito(logo) || '—'); var vl = window.WDV ? window.WDV(p) : ''; kvi('Vendedor', b0 && b0.vend ? bonito(b0.vend) : vl ? bonito(vl) + (window.WDVL && window.WDVL(p) ? ' (pela logo)' : '') : '—');
+    kvi('Pedido', p, 'kp'); kvi('Cliente', b0 && b0.cli ? b0.cli : logo || '—'); var vl = window.WDV ? window.WDV(p) : ''; kvi('Vendedor', b0 && b0.vend ? bonito(b0.vend) : vl ? bonito(vl) + (window.WDVL && window.WDVL(p) ? ' (pela logo)' : '') : '—');
     kvi('Quantidade', nf.format(qtd) + ' peças'); kvi('Valor', vb ? brl.format(vb) : vp ? brl.format(vp) : '—');
     var tw = mk('div', 'lv-tw'), tb = mk('table', 'lv-tb'), th = mk('thead'), tr0 = mk('tr');
     ['Código PA', 'Código MP', 'Descrição', 'Qtd', 'Produção'].forEach(function(h, i){ tr0.appendChild(mk('th', i === 3 ? 'n' : '', h)); }); th.appendChild(tr0); tb.appendChild(th);
@@ -594,7 +595,7 @@
     ks.sort(function(a, b){ var sa = situ(a) === 'ag' ? 0 : 1, sb = situ(b) === 'ag' ? 0 : 1; return sa - sb || dt(b).localeCompare(dt(a)) || b.localeCompare(a); }).forEach(function(p){
       if (fp === 'ab' && !aberto(p)) return;
       var s = situ(p); if (fs && s !== fs) return;
-      var L = PED[p], r = L[0], logo = logoDo(p), b0 = (BL[p] || [])[0], cli = b0 && b0.cli ? bonito(b0.cli) : ''; var vd = b0 && b0.vend ? b0.vend : (window.WDV ? window.WDV(p) : '');
+      var L = PED[p], r = L[0], logo = logoDo(p), b0 = (BL[p] || [])[0], cli = b0 && b0.cli ? b0.cli : logo; var vd = b0 && b0.vend ? b0.vend : (window.WDV ? window.WDV(p) : '');
       if (q && (p + ' ' + logo + ' ' + cli + ' ' + vd + ' ' + r.cod_pa + ' ' + r.modelo).toLowerCase().indexOf(q) < 0) return;
       var qt = L.reduce(function(a, x){ return a + (Number(x.qtd) || 0); }, 0), lg = fotoDo(p), tr = mk('tr'), c = mk('td');
       c.appendChild(pill(s));
