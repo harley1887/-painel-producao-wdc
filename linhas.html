@@ -277,19 +277,24 @@
       if (r.pedido) VPC[String(r.pedido) + '|' + r.cod_pa] = { vu: v, vend: r.vendedor || '' }; if (v > 0) VCOD[String(r.cod_pa)] = v; });
   }
   // vendedor pela logo: quando o pedido não está no Backlog, usa o vendedor que já atendeu aquela logo
-  var VLG = {}, PLG = {};
+  var VLG = {}, PLG = {}, VCD = {}, PVC = {};
   function vkey(n){ return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim().split(' ').filter(function(w){ return w && !/^(E|DE|DA|DO)$/.test(w); }).join(''); }
   function indexarVend(){
-    VLG = {}; PLG = {}; var VB = {};
+    VLG = {}; PLG = {}; VCD = {}; PVC = {}; var VB = {};
     Object.keys(D.vend_logo || {}).forEach(function(k){ VLG[k] = D.vend_logo[k]; });
     (D.vendas || []).forEach(function(v){ if (v.vend) VB[String(v.ped)] = v.vend; });
+    Object.keys(D.vend_cod || {}).forEach(function(k){ VCD[k] = D.vend_cod[k]; });
+    (D.pcp || []).forEach(function(r){ var c = String(r.vcod || '').trim(), p = String(r.pedido || '').trim(); if (!c || !p) return; PVC[p] = c; if (VB[p]) VCD[c] = VB[p]; });
+    Object.keys(PVC).forEach(function(p){ if (!VB[p] && VCD[PVC[p]]) VB[p] = VCD[PVC[p]]; });
     (D.pcp || []).forEach(function(r){
       var nm = window.WDNL ? window.WDNL(r.modelo) : '', p = String(r.pedido || '').trim(); if (!nm || !p) return;
       var k = vkey(nm); if (!k) return; PLG[p] = k;
       if (VB[p]) { var d = r.inicio || r.fim || ''; if (!VLG[k] || String(VLG[k].d || '') <= d) VLG[k] = { v: VB[p], n: nm, ped: p, d: d }; }
     });
   }
-  window.WDV = function(p){ var k = PLG[String(p || '').trim()]; return k && VLG[k] ? VLG[k].v : ''; };
+  // vendedor: 1) código do vendedor no PCP  2) a logo já atendida por alguém
+  window.WDVL = function(p){ p = String(p || '').trim(); return !PVC[p]; };
+  window.WDV = function(p){ p = String(p || '').trim(); if (PVC[p]) return VCD[PVC[p]] || 'Cód. ' + PVC[p]; var k = PLG[p]; return k && VLG[k] ? VLG[k].v : ''; };
   function nomeBonito(n){ return String(n || '').toLowerCase().replace(/(^|\s)\S/g, function(c){ return c.toUpperCase(); }).replace(/\b(De|Da|Do|Dos|Das|E)\b/g, function(w){ return w.toLowerCase(); }); }
   function ehSerig(data, linha, cod, desc, pers){ return !!(pers || PERS[data + '|' + Number(linha) + '|' + cod] || PCOD[String(cod)] || /SERIGRAF|PERSONALIZ/i.test(String(desc || ''))); }
   function infoPed(data, linha, cod, hint, qtd, op){
@@ -546,7 +551,7 @@
     var kv = mk('div', 'pp-kv'), kvi = function(k, v, c){ var d = mk('div', c); d.append(document.createTextNode(k), mk('b', '', v)); kv.appendChild(d); };
     var qtd = L.reduce(function(a, r){ return a + (Number(r.qtd) || 0); }, 0);
     var vb = b.reduce(function(a, x){ return a + (Number(x.valor) || 0); }, 0), vp = L.reduce(function(a, r){ return a + (Number(r.qtd) || 0) * (Number(r.vunit) || 0); }, 0);
-    kvi('Pedido', p, 'kp'); kvi('Cliente', b0 && b0.cli ? bonito(b0.cli) : bonito(logo) || '—'); var vl = window.WDV ? window.WDV(p) : ''; kvi('Vendedor', b0 && b0.vend ? bonito(b0.vend) : vl ? bonito(vl) + ' (pela logo)' : '—');
+    kvi('Pedido', p, 'kp'); kvi('Cliente', b0 && b0.cli ? bonito(b0.cli) : bonito(logo) || '—'); var vl = window.WDV ? window.WDV(p) : ''; kvi('Vendedor', b0 && b0.vend ? bonito(b0.vend) : vl ? bonito(vl) + (window.WDVL && window.WDVL(p) ? ' (pela logo)' : '') : '—');
     kvi('Quantidade', nf.format(qtd) + ' peças'); kvi('Valor', vb ? brl.format(vb) : vp ? brl.format(vp) : '—');
     var tw = mk('div', 'lv-tw'), tb = mk('table', 'lv-tb'), th = mk('thead'), tr0 = mk('tr');
     ['Código PA', 'Código MP', 'Descrição', 'Qtd', 'Produção'].forEach(function(h, i){ tr0.appendChild(mk('th', i === 3 ? 'n' : '', h)); }); th.appendChild(tr0); tb.appendChild(th);
