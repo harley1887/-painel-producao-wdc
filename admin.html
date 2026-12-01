@@ -337,6 +337,12 @@ return { columns: ['id', 'grupo', 'modelo', 'cod_mp', 'cod_pa', 'qtd', 'status',
   function nomeLogo(desc){ var m = String(desc || '').match(/SERIGRAF(?:IA|ADO|ADA)\s+(.+)$/i); return m ? m[1].replace(/\s+/g, ' ').trim() : ''; }
   function lgLev(a, b){ if (Math.abs(a.length - b.length) > 1) return 9; var p = [], c, i, j; for (j = 0; j <= b.length; j++) p[j] = j; for (i = 1; i <= a.length; i++){ c = [i]; for (j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; }
   function acharLogo(L, cods, nome, soCod){
+    var r0 = acharLogo1(L, cods, nome, soCod); if (r0) return r0;
+    // "ATEL TELECOM" na descrição e "ATEL" na pasta: tenta sem a palavra do fim, só na pasta do mesmo código
+    var w = lgT(nome); while (w.length > 1 && /^(TELECOM|TELECOMUNICACOES|TELECOMUNICACAO|INTERNET|FIBRA|PROVEDOR|LTDA|ME|EIRELI)$/.test(w[w.length - 1])) { w.pop(); var r1 = acharLogo1(L, cods, w.join(' '), true); if (r1) return r1; }
+    return null;
+  }
+  function acharLogo1(L, cods, nome, soCod){
     var nj = lgT(nome).join(''); if (nj.length < 2) return null;
     cods = (cods || []).map(function(c){ return String(c || '').trim(); }).filter(Boolean);
     var best = null, bs = 0;
