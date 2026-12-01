@@ -147,6 +147,13 @@
 .pp-th button { width: 64px; height: 48px; padding: 0; border-radius: 8px; overflow: hidden; border: 2px solid #2a2a33; background: #0e0e12; cursor: pointer; }
 .pp-th button.on { border-color: #2f8cff; }
 .pp-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pp-ops { display: grid; gap: 6px; background: rgba(251,191,36,.08); border: 1px solid rgba(251,191,36,.35); border-radius: 12px; padding: 10px; }
+.pp-ops-t { font-size: 12.5px; color: #fbbf24; font-weight: 700; }
+.pp-op { display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; font-size: 12.5px; color: #ececf1; background: #111116; border: 2px solid #2a2a33; border-radius: 10px; padding: 6px 8px; cursor: pointer; min-width: 0; }
+.pp-op.on { border-color: #fbbf24; }
+.pp-op .im { width: 56px; height: 42px; flex: none; border-radius: 6px; overflow: hidden; background: #0e0e12; }
+.pp-op .im img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pp-op .tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -432,15 +439,16 @@
   if (typeof window !== 'undefined') window.WDNL = nomeLogo;
   function lgLev(a, b){ if (Math.abs(a.length - b.length) > 1) return 9; var p = [], c, i, j; for (j = 0; j <= b.length; j++) p[j] = j; for (i = 1; i <= a.length; i++){ c = [i]; for (j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; }
   function acharLogo(L, cods, nome, soCod){
-    var r0 = acharLogo1(L, cods, nome, soCod, lgT(nome)); if (r0) return r0;
+    var r0 = acharLogo1(L, cods, nome, soCod, lgT(nome)); acharLogo.ult = acharLogo1.ult; if (r0) return r0;
     // "ATEL TELECOM" / "MEGANET RJ" na descrição e "ATEL" / "MEGANET" na pasta: tira palavras do fim, só na pasta do mesmo código
-    var w = lgT(nome), todos = lgT(nome); while (w.length > 1) { w.pop(); var pj = w.join(''); if (pj.length < 3 || /^(TELECOM|TELECOMUNICACOES|NET|FIBRA|INTERNET|PROVEDOR|REDE|DIGITAL|WEB|LINK|TELE|CONECT|CONNECT)$/.test(pj)) continue; var r1 = acharLogo1(L, cods, w.join(' '), true, todos); if (r1) return r1; }
+    var w = lgT(nome), todos = lgT(nome); while (w.length > 1) { w.pop(); var pj = w.join(''); if (pj.length < 3 || /^(TELECOM|TELECOMUNICACOES|NET|FIBRA|INTERNET|PROVEDOR|REDE|DIGITAL|WEB|LINK|TELE|CONECT|CONNECT)$/.test(pj)) continue; var r1 = acharLogo1(L, cods, w.join(' '), true, todos); if (r1) { acharLogo.ult = acharLogo1.ult; return r1; } }
+    acharLogo.ult = [];
     return null;
   }
   function acharLogo1(L, cods, nome, soCod, todos){
     var nj = lgT(nome).join(''); if (nj.length < 2) return null;
     cods = (cods || []).map(function(c){ return String(c || '').trim(); }).filter(Boolean);
-    var best = null, bs = 0;
+    var best = null, bs = 0, lista = [];
     (L || []).forEach(function(x){
       var t = lgT(x.pasta), hit = 0;
       for (var a = 0; a < t.length && hit < 2; a++) for (var b = a + 1; b <= Math.min(t.length, a + 5) && hit < 2; b++){
@@ -451,9 +459,19 @@
       if (!hit || (!mc && (hit === 1 || soCod))) return; // parecido (erro de digitação) só vale com o mesmo código
       var ov = (todos || []).filter(function(x2){ return t.indexOf(x2) >= 0; }).length;
       var sc = ov * 0.01 + (mc ? 10 : 0) + hit * 2 + (x.src === 'admin' ? 1.5 : x.src === 'sp' ? 1 : 0);
+      lista.push({ x: x, sc: sc, nv: (mc ? 10 : 0) + hit * 2 });
       if (sc > bs || (sc === bs && best && (x.ts || 0) > (best.ts || 0))) { bs = sc; best = x; }
     });
+    acharLogo1.ult = lista.sort(function(a, b){ return b.sc - a.sc; });
     return best;
+  }
+  // todas as logos diferentes que servem para o pedido (mesmo nível da melhor), sem repetir a mesma pasta
+  function logosPossiveis(L, cods, nome){
+    var best = acharLogo(L, cods, nome); if (!best) return [];
+    var lst = acharLogo.ult || [], nv = 0, vistos = {}, out = [];
+    lst.forEach(function(o){ if (o.x === best) nv = o.nv; });
+    [{ x: best, nv: nv }].concat(lst).forEach(function(o){ if (o.nv < nv) return; var k = lgT(o.x.pasta).join('') + '|' + (o.x.fab || ''); if (vistos[k]) return; vistos[k] = 1; out.push(o.x); });
+    return out;
   }
   var D = null, db = null, user = null, LOGOS = [], APV = {}, IMG = {}, uL = null, uA = null, PED = {}, BL = {}, atual = '', erroApv = '';
   var nf = new Intl.NumberFormat('pt-BR'), brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -497,6 +515,16 @@
     for (var k = Math.min(w.length, 4); k >= 1; k--){ var c = w.slice(0, k).join(' '); if (c.replace(/ /g, '').length < 3) continue; var x = acharLogo(LOGOS, cods, c, true); if (x) return x; }
     return null;
   }
+  // quando a mesma logo tem pastas diferentes (ex.: duas artes da IBI), o comercial escolhe a certa
+  var OMEMO = {}, ESCOLHA = {};
+  function opcoesDo(p){
+    if (p in OMEMO) return OMEMO[p];
+    var L = PED[p] || [], nome = logoDo(p), cods = [], r = [];
+    L.forEach(function(x){ cods.push(x.cod_pa, x.cod_mp); });
+    if (nome) r = logosPossiveis(LOGOS, cods, nome); else { var f = fotoDo(p); if (f) r = [f]; }
+    return (OMEMO[p] = r);
+  }
+  function curta(pasta){ return String(pasta || '').replace(/^\s*\d+\s*-?\s*/, '').replace(/\bPERSONALIZAD[OA]S?\b\s*-?\s*/i, '').replace(/\s+-\s+/g, ' · ').replace(/\s+/g, ' ').trim(); }
   function aberto(p){ var lim = menos(30); return (PED[p] || []).some(function(r){ return !r.fim || r.fim >= lim; }); }
   function pegaImg(id){
     if (IMG[id]) return IMG[id];
@@ -522,7 +550,8 @@
     var L = PED[p];
     if (!D) { out.appendChild(mk('div', 'pp-vazio', 'Carregando os pedidos…')); return; }
     if (!L) { out.appendChild(mk('div', 'pp-vazio', 'Pedido ' + p + ' não está na planilha de personalizados (PCP).')); return; }
-    var logo = logoDo(p), b = BL[p] || [], b0 = b[0] || null, lg = fotoDo(p);
+    var logo = logoDo(p), b = BL[p] || [], b0 = b[0] || null, ops = opcoesDo(p), lg = ops[0] || null;
+    if (ops.length > 1) { var esc0 = ESCOLHA[p]; if (!esc0) { (APV[p] || []).forEach(function(h){ if (h.foto) esc0 = h.foto; }); } ops.forEach(function(o){ if (o.id === esc0) lg = o; }); }
     var res = mk('div', 'pp-res'), esq = mk('div', 'pp-esq'), dir = mk('div', 'pp-dir');
     // foto
     var ft = mk('div', 'pp-foto');
@@ -546,6 +575,17 @@
       mostra(refs[0]);
     } else ft.appendChild(mk('div', 'sem', logo ? 'Ainda não tem foto da logo "' + logo + '".\nO Lucas pode subir a foto pelo Admin, ou criar a pasta no SharePoint (código - PERSONALIZADO - cliente).' : 'A descrição deste pedido não traz o nome da logo (SERIGRAFIA …) e não achei foto pelo nome do cliente.'));
     var ln = mk('div', 'pp-ln'); ln.append(document.createTextNode('Logo: '), mk('b', '', logo || (lg ? 'pelo cliente' : '—')));
+    if (ops.length > 1) {
+      var ch = mk('div', 'pp-ops'); ch.appendChild(mk('div', 'pp-ops-t', 'Este pedido tem ' + ops.length + ' logos diferentes. Clique na certa:'));
+      ops.forEach(function(o){
+        var bt = mk('button', 'pp-op' + (o === lg ? ' on' : '')); bt.type = 'button'; bt.title = (o.fab ? o.fab + ' › ' : '') + o.pasta;
+        var th = mk('span', 'im'); bt.appendChild(th); bt.appendChild(mk('span', 'tx', curta(o.pasta)));
+        var r0 = o.n ? o.id + '_0' : o.id; pegaImg(r0).then(function(src){ if (src) { var i = mk('img'); i.src = src; i.alt = ''; th.appendChild(i); } });
+        bt.onclick = function(){ ESCOLHA[p] = o.id; abrir(p); };
+        ch.appendChild(bt);
+      });
+      esq.appendChild(ch);
+    }
     esq.append(ft); if (thumbs.children.length) esq.appendChild(thumbs); esq.appendChild(ln);
     if (lg) esq.appendChild(mk('div', 'pp-orig', lg.src === 'admin' ? 'Foto enviada pelo Admin' + (lg.por ? ' (' + quem(lg.por) + ')' : '') : (lg.src === 'pasta' ? 'Fotos da pasta: ' : 'Foto da pasta: ') + (lg.fab ? lg.fab + ' › ' : '') + lg.pasta));
     // dados do pedido
@@ -570,6 +610,7 @@
       if (esc === 'no' && !obs.value.trim()) { obs.classList.add('bad'); msg.className = 'pp-msg erro'; msg.textContent = 'Escreva o motivo de não aprovar.'; obs.focus(); return; }
       obs.classList.remove('bad'); sv.disabled = true; msg.className = 'pp-msg'; msg.textContent = 'Salvando…';
       var dado = { ped: p, st: esc, obs: obs.value.trim().slice(0, 1000), por: user.email, quando: Date.now(), ts: firebase.firestore.FieldValue.serverTimestamp(), logo: logo, cod: String(L[0].cod_pa || '') };
+      if (lg) { dado.foto = lg.id; dado.pasta = String(lg.pasta || '').slice(0, 300); }
       AVISO = { p: p, t: 'Salvo!', c: 'ok' };
       db.collection('aprov').add(dado).then(function(){ avisar(p, 'Salvo!', 'ok'); })
         .catch(function(e){ console.error(e); avisar(p, e && e.code === 'permission-denied' ? 'Falta liberar a aprovação no Firebase. Fale com o Harley.' : 'Não salvou. Tente de novo.', 'erro'); });
@@ -578,7 +619,7 @@
     var ac = mk('div', 'pp-acoes'); ac.append(msg, sv);
     opc.append(bo, bn); ap.append(tit, opc, obs, ac);
     var h = APV[p] || [];
-    if (h.length) { var hi = mk('div', 'pp-hist'); h.slice().reverse().forEach(function(x){ var d = mk('div'); d.append(mk('b', x.st, x.st === 'ok' ? 'Aprovada' : 'Não aprovada'), document.createTextNode(' · ' + (x.quando ? quando(x.quando) : '') + ' · por ' + quem(x.por) + (x.obs ? ' · "' + x.obs + '"' : ''))); hi.appendChild(d); }); ap.appendChild(hi); }
+    if (h.length) { var hi = mk('div', 'pp-hist'); h.slice().reverse().forEach(function(x){ var d = mk('div'); d.append(mk('b', x.st, x.st === 'ok' ? 'Aprovada' : 'Não aprovada'), document.createTextNode(' · ' + (x.quando ? quando(x.quando) : '') + ' · por ' + quem(x.por) + (ops.length > 1 && x.pasta ? ' · logo: ' + curta(x.pasta) : '') + (x.obs ? ' · "' + x.obs + '"' : ''))); hi.appendChild(d); }); ap.appendChild(hi); }
     if (erroApv) ap.appendChild(mk('div', 'pp-msg erro', erroApv));
     dir.append(kv, tw, ap); res.append(esq, dir); out.appendChild(res);
   }
@@ -601,7 +642,7 @@
       c.appendChild(pill(s));
       var ds = mk('td', 'ds', r.modelo); ds.title = r.modelo;
       var ini = L.map(function(x){ return x.inicio; }).filter(Boolean).sort()[0];
-      tr.append(mk('td', 'pd', p), mk('td', 'lg', logo || '—'), mk('td', lg ? 'ok' : 'fal', lg ? 'Tem' : 'Falta'), mk('td', '', cli || '—'), mk('td', '', vd ? bonito(vd) : '—'), mk('td', '', r.cod_pa), ds, mk('td', 'n', nf.format(qt)), mk('td', '', ini ? br(ini) : 'sem data'), c);
+      tr.append(mk('td', 'pd', p), mk('td', 'lg', logo || '—'), mk('td', lg ? 'ok' : 'fal', lg ? (opcoesDo(p).length > 1 ? opcoesDo(p).length + ' logos' : 'Tem') : 'Falta'), mk('td', '', cli || '—'), mk('td', '', vd ? bonito(vd) : '—'), mk('td', '', r.cod_pa), ds, mk('td', 'n', nf.format(qt)), mk('td', '', ini ? br(ini) : 'sem data'), c);
       tr.onclick = function(){ abrir(p); window.scrollTo({ top: 0, behavior: 'smooth' }); };
       tb.appendChild(tr); n++;
     });
@@ -613,11 +654,11 @@
   function redesenha(){ fila(); if (atual && !$('pp-out').hidden) { var a = document.activeElement; if (!(a && a.tagName === 'TEXTAREA' && $('pp-out').contains(a))) abrir(atual); } }
 
   window.WDP = {
-    dados: function(d){ D = d; FMEMO = {}; indexar(); redesenha(); },
+    dados: function(d){ D = d; FMEMO = {}; OMEMO = {}; indexar(); redesenha(); },
     entrou: function(base, u){
       db = base; user = u; erroApv = '';
       if (uL) uL(); if (uA) uA();
-      uL = db.collection('logos').onSnapshot(function(s){ FMEMO = {}; LOGOS = s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }); redesenha(); }, function(e){ console.error(e); });
+      uL = db.collection('logos').onSnapshot(function(s){ FMEMO = {}; OMEMO = {}; LOGOS = s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }); redesenha(); }, function(e){ console.error(e); });
       uA = db.collection('aprov').onSnapshot(function(s){
         APV = {}; s.docs.forEach(function(d){ var x = d.data(); (APV[x.ped] = APV[x.ped] || []).push(x); });
         Object.keys(APV).forEach(function(k){ APV[k].sort(function(a, b){ return (a.quando || 0) - (b.quando || 0); }); });
