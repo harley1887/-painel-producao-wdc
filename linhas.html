@@ -350,13 +350,15 @@
     if (!D) { var t1 = mk('tr'), c1 = mk('td', '', 'Carregando a programação…'); c1.colSpan = 12; c1.style.color = '#8f94a3'; t1.appendChild(c1); tb.replaceChildren(t1); return; }
     var h = hoje(), dias = Number($('lc-per').value), d1 = new Date(Date.now() + dias * 864e5), ate = dias >= 999 ? '9999' : d1.getFullYear() + '-' + pad(d1.getMonth() + 1) + '-' + pad(d1.getDate());
     var q = $('lc-op').value.trim().toLowerCase(), li = $('lc-lin').value, tp = $('lc-tp').value;
-    var feito = {}; LC.forEach(function(r){ if (r.fim) feito[r.data + '|' + Number(r.linha) + '|' + String(r.op).trim()] = 1; });
+    var feitoQ = {}; LC.forEach(function(r){ if (!r.fim) return; var k0 = r.data + '|' + Number(r.linha) + '|' + String(r.op).trim(); feitoQ[k0] = (feitoQ[k0] || 0) + Math.max(0, (Number(r.qtd) || 0) - (Number(r.sem) || 0)); });
     var agora = {}; DATA.forEach(function(x){ if (x.data === h) agora[Number(x.linha) + '|' + String(x.op).trim()] = 1; });
     var vistos = {}, F = [];
-    (D.apont || []).forEach(function(r){
+    (D.apont || []).slice().sort(function(a, b){ return Number(a.id) - Number(b.id); }).forEach(function(r){
       if (!r.data || r.data < h || r.fim) return;
       var op = String(r.op || '').trim(), lin = Number(r.linha); if (!op && !r.cod_pa) return;
-      var k = r.data + '|' + lin + '|' + op; if (feito[k] || vistos[k] || (r.data === h && agora[lin + '|' + op])) return; vistos[k] = 1;
+      var k = r.data + '|' + lin + '|' + op, q0 = Number(r.qtd_prog) || 0, kq = k + '|' + q0; if (vistos[kq]) return; vistos[kq] = 1;
+      if (feitoQ[k] > 0) { if (feitoQ[k] >= q0) { feitoQ[k] -= q0; return; } feitoQ[k] = 0; }
+      if (r.data === h && agora[lin + '|' + op]) { delete agora[lin + '|' + op]; return; }
       F.push({ r: r, lin: lin, prev: (Number(r.qtd_prog) || 0) * (Number(r.takt_s) || 0) / 60 });
     });
     // fila de cada linha: termina a OP em produção e depois segue a programação na ordem

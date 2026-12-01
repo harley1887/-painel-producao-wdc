@@ -2582,12 +2582,16 @@ html,body{margin:0;background:#0b0b0f;}
     if (D !== fuRef) { fuRef = D; FDESC = new Map(); (D.producao || []).forEach((r) => { if (r.produto) FDESC.set(String(r.cod_pa), r.produto); }); (D.pcp || []).forEach((r) => { if (r.modelo && !FDESC.has(String(r.cod_pa))) FDESC.set(String(r.cod_pa), r.modelo); }); }
     const h = hoje(), dias = Number($('fu-per').value), d1 = new Date(Date.now() + dias * 864e5), ate = dias >= 999 ? '9999' : isoD(d1.getTime());
     const q = $('fu-q').value.trim().toLowerCase(), li = $('fu-lin').value, tp = $('fu-tp').value;
-    const feito = new Set((S.rows || []).filter((r) => r.fim).map((r) => r.data + '|' + Number(r.linha) + '|' + String(r.op || '').trim()));
+    // peças já feitas por OP (lançamentos salvos): a OP quebrada em várias linhas só some a parte já produzida
+    const feitoQ = {}; (S.rows || []).filter((r) => r.fim).forEach((r) => { const k = r.data + '|' + Number(r.linha) + '|' + String(r.op || '').trim(); feitoQ[k] = (feitoQ[k] || 0) + Math.max(0, (Number(r.qtd) || 0) - (Number(r.sem) || 0)); });
     const agora = new Set((window.WD_AND || []).filter((x) => x.data === h).map((x) => Number(x.linha) + '|' + String(x.op || '').trim()));
     const vistos = new Set(), F = [];
-    D.apont.forEach((r) => {
+    [...D.apont].sort((a, b) => Number(a.id) - Number(b.id)).forEach((r) => {
       if (!r.data || r.data < h || r.fim) return; const op = String(r.op || '').trim(), lin = Number(r.linha); if (!op && !r.cod_pa) return;
-      const k = r.data + '|' + lin + '|' + op; if (feito.has(k) || vistos.has(k) || (r.data === h && agora.has(lin + '|' + op))) return; vistos.add(k);
+      const k = r.data + '|' + lin + '|' + op, q0 = Number(r.qtd_prog) || 0, kq = k + '|' + q0;
+      if (vistos.has(kq)) return; vistos.add(kq);
+      if (feitoQ[k] > 0) { if (feitoQ[k] >= q0) { feitoQ[k] -= q0; return; } feitoQ[k] = 0; }
+      if (r.data === h && agora.has(lin + '|' + op)) { agora.delete(lin + '|' + op); return; }
       F.push({ r, lin, prev: (Number(r.qtd_prog) || 0) * (Number(r.takt_s) || 0) / 60 });
     });
     const now = new Date(), nm = now.getHours() * 60 + now.getMinutes(), cur = {};
