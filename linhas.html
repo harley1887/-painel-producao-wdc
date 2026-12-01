@@ -84,7 +84,7 @@
 .lv-tb { width: 100%; border-collapse: collapse; font-size: 13px; }
 .lv-tb th { text-align: left; color: #8f94a3; font-weight: 600; padding: 8px 8px; border-bottom: 1px solid #2a2a33; position: sticky; top: 0; background: #17171d; white-space: nowrap; }
 .lv-tb td { padding: 8px 8px; border-bottom: 1px solid #22222a; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.lv-tb td.ds { max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
+.lv-tb td.ds { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
 .lv-tb .n { text-align: right; }
 .lv-tb .ok { color: #1ed99b; font-weight: 600; }
 .lv-tb .fal { color: #fbbf24; font-weight: 600; }
@@ -180,7 +180,7 @@
         <select id="lc-lin" aria-label="Linha"><option value="">Todas as linhas</option><option value="1">Linha 01</option><option value="2">Linha 02</option><option value="3">Linha 03</option><option value="4">Linha 04</option></select>
         <select id="lc-tp" aria-label="Tipo"><option value="">Pedido e estoque</option><option value="p">Só pedidos</option><option value="e">Só estoque</option></select>
       </div>
-      <div class="lv-tw"><table class="lv-tb"><thead><tr><th>Programada</th><th>Linha</th><th>OP</th><th>Tipo</th><th>Pedido</th><th class="n">Valor</th><th>Vendedor</th><th>Cliente</th><th>Código</th><th>Descrição</th><th class="n">Qtd</th><th class="n">Tempo</th><th>Término previsto</th></tr></thead><tbody id="lc-tb"></tbody></table></div>
+      <div class="lv-tw"><table class="lv-tb"><thead><tr><th>Programada</th><th>Linha</th><th>OP</th><th>Tipo</th><th>Pedido</th><th class="n">Valor</th><th>Vendedor</th><th>Cliente</th><th>Código · Descrição</th><th class="n">Qtd</th><th class="n">Tempo</th><th>Término previsto</th></tr></thead><tbody id="lc-tb"></tbody></table></div>
       <div class="lv-nota" id="lc-ger"></div>
     </section>
     </div>
@@ -250,7 +250,7 @@
       var b = mk('div', 'bar'), i = mk('i'); if (dec != null && prev) { i.style.width = Math.min(100, dec / prev * 100) + '%'; if (dec > prev) i.className = 'late'; } b.appendChild(i);
       var tm = mk('div', 'tm'); tm.append(mk('span', '', x.ini ? 'Início ' + x.ini + (dec != null ? ' · ' + hm(dec) : '') : 'Sem hora de início'), mk('span', '', prev ? 'previsto ' + hm(prev) : ''));
       var es = mk('div', 'cena'), est0 = mk('div', 'est'), gt = mk('div', 'gente'); est0.append(mk('div', 'cx'), mk('div', 'bt')); gt.innerHTML = '<svg class="boneco" viewBox="0 0 30 46" aria-hidden="true"><g class="cab"><circle cx="15" cy="8" r="5.5" fill="#e3b48c"/><path d="M9.5 7.2c.3-3.6 2.6-5.6 5.5-5.6s5.2 2 5.5 5.6c-1.6-1.4-3.4-2-5.5-2s-3.9.6-5.5 2z" fill="#3b2a20"/></g><rect class="be" x="3.6" y="15" width="4.2" height="13" rx="2.1" fill="#1677c8"/><rect class="bd" x="22.2" y="15" width="4.2" height="13" rx="2.1" fill="#1677c8"/><rect x="7.5" y="14" width="15" height="19" rx="3.5" fill="#1a8fd6"/><rect x="7.5" y="14" width="15" height="3" rx="1.5" fill="#1677c8"/><text x="15" y="26" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="5.2" font-weight="800" fill="#fff">WDC</text><rect x="9" y="33" width="5" height="12" rx="2" fill="#2b2f3a"/><rect x="16" y="33" width="5" height="12" rx="2" fill="#2b2f3a"/></svg>'.repeat(3); es.append(gt, est0); es.style.setProperty('--vel', Math.min(4, Math.max(1.2, (Number(x.takt) || 7) * 0.35)) + 's'); es.setAttribute('aria-hidden', 'true');
-      c.append(t, mk('div', 'op', 'OP ' + x.op + ' · ' + nf.format(x.qtd || 0) + (Number(x.qtd) === 1 ? ' peça' : ' peças')), mk('div', 'ds', (x.cod || '') + (x.desc ? ' · ' + x.desc : '')), es, b, tm);
+      c.append(t, mk('div', 'op', 'OP ' + x.op + ' · ' + nf.format(x.qtd || 0) + (Number(x.qtd) === 1 ? ' peça' : ' peças')), (function(){ var dsc = x.desc || DESC[String(x.cod)] || '', e = mk('div', 'ds', (x.cod || '') + (dsc ? ' · ' + dsc : '')); e.title = e.textContent; return e; })(), es, b, tm);
       var ip = infoPed(x.data, x.linha, x.cod, x.ped, x.qtd, x.op); if (ip.ped) { var pd = mk('div', 'ped'), l1 = mk('div'); l1.append(mk('b', '', 'Pedido ' + ip.ped), document.createTextNode(ip.tot ? ' · ' + (ip.aprox ? '≈ ' : '') + brl.format(ip.tot) : '')); pd.appendChild(l1);
         if (ip.vend) { var l2 = mk('div', 'pv'); l2.append(mk('i', '', 'Vendedor '), document.createTextNode(nomeBonito(ip.vend))); pd.appendChild(l2); }
         var cl = ip.cli || x.cli; if (cl) { var l3 = mk('div', 'pv'); l3.append(mk('i', '', 'Cliente '), document.createTextNode(cl)); l3.title = cl; pd.appendChild(l3); }
@@ -340,7 +340,7 @@
   // lançamentos futuros: OPs programadas que ainda não entraram na linha
   function lista(){
     var tb = $('lc-tb');
-    if (!D) { var t1 = mk('tr'), c1 = mk('td', '', 'Carregando a programação…'); c1.colSpan = 13; c1.style.color = '#8f94a3'; t1.appendChild(c1); tb.replaceChildren(t1); return; }
+    if (!D) { var t1 = mk('tr'), c1 = mk('td', '', 'Carregando a programação…'); c1.colSpan = 12; c1.style.color = '#8f94a3'; t1.appendChild(c1); tb.replaceChildren(t1); return; }
     var h = hoje(), dias = Number($('lc-per').value), d1 = new Date(Date.now() + dias * 864e5), ate = dias >= 999 ? '9999' : d1.getFullYear() + '-' + pad(d1.getMonth() + 1) + '-' + pad(d1.getDate());
     var q = $('lc-op').value.trim().toLowerCase(), li = $('lc-lin').value, tp = $('lc-tp').value;
     var feito = {}; LC.forEach(function(r){ if (r.fim) feito[r.data + '|' + Number(r.linha) + '|' + String(r.op).trim()] = 1; });
@@ -372,14 +372,14 @@
     var pecas = 0, tot = 0, np = 0; L.forEach(function(x){ pecas += Number(x.r.qtd_prog) || 0; if (x.ip.ped) { np++; tot += x.ip.tot || 0; } });
     $('lc-n').textContent = L.length + (L.length === 1 ? ' OP programada' : ' OPs programadas') + ' · ' + nf.format(pecas) + ' peças' + (np ? ' · ' + np + ' p/ pedido · ' + brl.format(tot) : '');
     $('lc-ger').textContent = GER ? 'Programação atualizada em ' + GER + (D.vendas_ger ? ' · valores e vendedores do Backlog de ' + D.vendas_ger : '') + '. Mostra só as OPs que ainda vão entrar na linha; quando a linha começa a OP ela sai daqui, e quando conclui sai do quadro. Previsão de término: soma o tempo previsto das OPs na fila de cada linha, de segunda a sexta, 08:00–12:00 e 13:00–17:00. Verde = termina no dia programado; amarelo = passa para outro dia.' : '';
-    if (!L.length) { var t0 = mk('tr'), c0 = mk('td', '', 'Nenhuma OP programada nesse período.'); c0.colSpan = 13; c0.style.color = '#8f94a3'; t0.appendChild(c0); tb.replaceChildren(t0); return; }
+    if (!L.length) { var t0 = mk('tr'), c0 = mk('td', '', 'Nenhuma OP programada nesse período.'); c0.colSpan = 12; c0.style.color = '#8f94a3'; t0.appendChild(c0); tb.replaceChildren(t0); return; }
     tb.replaceChildren.apply(tb, L.map(function(x){
       var r = x.r, ip = x.ip, tr = mk('tr'), td = function(t, c){ var e = mk('td', c, t); tr.appendChild(e); return e; };
       td(br(r.data)); td('L' + pad(r.linha)); td(r.op || '—');
       var sg = ehSerig(r.data, r.linha, r.cod_pa, x.ds), tp0 = td(sg ? 'Serigrafia' : ip.ped ? 'Pedido' : 'Estoque'); tp0.style.color = sg ? '#c4b5fd' : ip.ped ? '#1ed99b' : '#6fb0ff'; tp0.style.fontWeight = '600';
       var pc = td(ip.ped || '—'); if (ip.cli) pc.title = nomeBonito(ip.cli); pc.style.color = ip.ped ? '#fbbf24' : '#8f94a3'; pc.style.fontWeight = ip.ped ? '600' : '';
       var vt = td(ip.ped && ip.tot ? (ip.aprox ? '≈ ' : '') + brl.format(ip.tot) : '—', 'n'); if (ip.ped && ip.vu) vt.title = brl.format(ip.vu) + ' por peça' + (ip.aprox ? ' (último valor deste código)' : '');
-      td(ip.vend ? nomeBonito(ip.vend) : '—'); td(ip.cli || '—'); td(r.cod_pa || ''); var d = td(x.ds || '—', 'ds'); d.title = x.ds;
+      td(ip.vend ? nomeBonito(ip.vend) : '—'); td(ip.cli || '—'); var d = td((r.cod_pa || '') + (x.ds ? ' · ' + x.ds : ''), 'ds'); d.title = d.textContent;
       td(nf.format(r.qtd_prog || 0), 'n'); td(x.prev ? hm(x.prev) : '—', 'n');
       var mesmo = isoDe(x.fim) === r.data, hojeF = isoDe(x.fim) === h;
       var pf = td((hojeF ? 'Hoje ' : ddmm(x.fim) + ' ') + hhmm(x.fim)); pf.title = 'Entra na linha ' + (isoDe(x.ini) === h ? 'hoje ' : ddmm(x.ini) + ' ') + hhmm(x.ini) + ' · termina ' + ddmm(x.fim) + ' ' + hhmm(x.fim);

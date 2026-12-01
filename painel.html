@@ -424,7 +424,7 @@ html,body{margin:0;background:#0b0b0f;}
 .mg-lt .pr { color: #f87171; font-weight: 600; }
 .mg-lv .vz { color: var(--muted); font-size: 13px; padding: 14px 4px; }
 #fu-tbl td, #fu-tbl th { white-space: nowrap; }
-#fu-tbl td.fds { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+#fu-tbl td.fds { max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
 .tfim { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; }
 .tfim .ds { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tfim .fp { margin-left: auto; white-space: nowrap; font-weight: 700; color: #1ed99b; font-variant-numeric: tabular-nums; }
@@ -808,7 +808,7 @@ html,body{margin:0;background:#0b0b0f;}
           <select class="mg-in" id="fu-lin" aria-label="Linha" style="max-width:160px"><option value="">Todas as linhas</option><option value="1">Linha 01</option><option value="2">Linha 02</option><option value="3">Linha 03</option><option value="4">Linha 04</option></select>
           <select class="mg-in" id="fu-tp" aria-label="Tipo" style="max-width:190px"><option value="">Todos os tipos</option><option value="p">Pedido</option><option value="s">Serigrafia</option><option value="e">Estoque</option></select>
         </div>
-        <div class="wd-tbl-wrap" style="max-height:420px;overflow:auto"><table class="wd-tbl" id="fu-tbl"><thead><tr><th>Programada</th><th>Linha</th><th>OP</th><th>Tipo</th><th>Pedido</th><th class="n">Valor</th><th>Vendedor</th><th>Cliente</th><th>Código</th><th>Descrição</th><th class="n">Qtd</th><th class="n">Tempo</th><th>Término previsto</th></tr></thead><tbody id="fu-tb"></tbody></table></div>
+        <div class="wd-tbl-wrap" style="max-height:420px;overflow:auto"><table class="wd-tbl" id="fu-tbl"><thead><tr><th>Programada</th><th>Linha</th><th>OP</th><th>Tipo</th><th>Pedido</th><th class="n">Valor</th><th>Vendedor</th><th>Cliente</th><th>Código · Descrição</th><th class="n">Qtd</th><th class="n">Tempo</th><th>Término previsto</th></tr></thead><tbody id="fu-tb"></tbody></table></div>
         <p class="wd-note" id="fu-nota"></p>
       </div>
       <div class="wd-card" id="mg-lista">
@@ -2499,6 +2499,9 @@ html,body{margin:0;background:#0b0b0f;}
  const brl2 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   function nomeBonito(n) { return String(n || '').toLowerCase().replace(/(^|\s)\S/g, function(c){ return c.toUpperCase(); }).replace(/\b(De|Da|Do|Dos|Das|E)\b/g, function(w){ return w.toLowerCase(); }); }
   const ehSerig = (x) => !!(x.pers || x.cli || IP.pers.has(x.data + '|' + Number(x.linha) + '|' + x.cod) || IP.pcod.has(String(x.cod)) || /SERIGRAF|PERSONALIZ/i.test(String(x.desc || '')));
+  function descCod(cod, ped) { const D = window.WD_DADOS || {}, c = String(cod || ''), p = String(ped || '').trim();
+    const a = (D.pcp || []).find((r) => p && String(r.pedido) === p && String(r.cod_pa) === c) || (D.pcp || []).find((r) => String(r.cod_pa) === c), b = (D.producao || []).find((r) => String(r.cod_pa) === c && r.produto);
+    return String((a && a.modelo) || (b && b.produto) || '').replace(/\s+/g, ' ').trim(); }
   function infoPed(x) {
     const D = window.WD_DADOS || {};
     if (D !== ipRef) { ipRef = D; IP.ped.clear(); IP.pap.clear(); IP.vpc.clear(); IP.vcod.clear(); IP.vop.clear(); IP.vpp.clear(); IP.pers.clear(); IP.pcod.clear(); IP.vped.clear(); IP.cped.clear();
@@ -2551,7 +2554,7 @@ html,body{margin:0;background:#0b0b0f;}
       const b = el2('div', 'bar'), i = el2('i'); if (dec != null && prev) { i.style.width = Math.min(100, dec / prev * 100) + '%'; if (dec > prev) i.className = 'late'; } b.appendChild(i);
       const tm = el2('div', 'tm'); const hm = (m) => Math.floor(m / 60) + 'h' + pad(Math.floor(m % 60)); tm.append(el2('span', '', x.ini ? 'Início ' + x.ini + (dec != null ? ' · ' + hm(dec) : '') : 'Sem hora de início'), el2('span', '', prev ? 'prev. ' + hm(prev) : ''));
       const es = el2('div', 'cena'), est0 = el2('div', 'est'), gt = el2('div', 'gente'); est0.append(el2('div', 'cx'), el2('div', 'bt')); gt.innerHTML = '<svg class="boneco" viewBox="0 0 30 46" aria-hidden="true"><g class="cab"><circle cx="15" cy="8" r="5.5" fill="#e3b48c"/><path d="M9.5 7.2c.3-3.6 2.6-5.6 5.5-5.6s5.2 2 5.5 5.6c-1.6-1.4-3.4-2-5.5-2s-3.9.6-5.5 2z" fill="#3b2a20"/></g><rect class="be" x="3.6" y="15" width="4.2" height="13" rx="2.1" fill="#1677c8"/><rect class="bd" x="22.2" y="15" width="4.2" height="13" rx="2.1" fill="#1677c8"/><rect x="7.5" y="14" width="15" height="19" rx="3.5" fill="#1a8fd6"/><rect x="7.5" y="14" width="15" height="3" rx="1.5" fill="#1677c8"/><text x="15" y="26" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="5.2" font-weight="800" fill="#fff">WDC</text><rect x="9" y="33" width="5" height="12" rx="2" fill="#2b2f3a"/><rect x="16" y="33" width="5" height="12" rx="2" fill="#2b2f3a"/></svg>'.repeat(3); es.append(gt, est0); es.style.setProperty('--vel', Math.min(4, Math.max(1.2, (Number(x.takt) || 7) * 0.35)) + 's'); es.setAttribute('aria-hidden', 'true');
-      c.append(t, el2('div', 'op', 'OP ' + x.op + ' · ' + nf.format(x.qtd || 0) + ' pç'), el2('div', 'ds', (x.cod || '') + (x.desc ? ' · ' + x.desc : '')), es, b, tm);
+      c.append(t, el2('div', 'op', 'OP ' + x.op + ' · ' + nf.format(x.qtd || 0) + ' pç'), (() => { const dsc = x.desc || descCod(x.cod, x.ped), e = el2('div', 'ds', (x.cod || '') + (dsc ? ' · ' + dsc : '')); e.title = e.textContent; return e; })(), es, b, tm);
       if (x.par) c.appendChild(el2('div', 'pr', '● ' + x.par.mot + ' · há ' + Math.max(0, Math.round((Date.now() - x.par.t) / 60000)) + ' min'));
       { const ip = infoPed(x); if (ip.ped) { const pd = el2('div', 'ped'), l1 = el2('div'); l1.append(el2('b', '', 'Pedido ' + ip.ped), document.createTextNode(ip.tot ? ' · ' + (ip.aprox ? '≈ ' : '') + brl2.format(ip.tot) : '')); pd.appendChild(l1);
         if (ip.vend) { const l2 = el2('div', 'pv'); l2.append(el2('i', '', 'Vendedor '), document.createTextNode(nomeBonito(ip.vend))); pd.appendChild(l2); }
@@ -2603,7 +2606,7 @@ html,body{margin:0;background:#0b0b0f;}
     let pc = 0, tot = 0, np = 0; L.forEach((x) => { pc += Number(x.r.qtd_prog) || 0; if (x.ip.ped) { np++; tot += x.ip.tot || 0; } });
     $('fu-n').textContent = L.length + (L.length === 1 ? ' OP programada' : ' OPs programadas') + ' · ' + nf.format(pc) + ' peças' + (np ? ' · ' + np + ' p/ pedido · ' + brl2.format(tot) : '');
     $('fu-nota').textContent = 'Programação de ' + (window.WD_GERADO || '—') + (D.vendas_ger ? ' · valores e vendedores do Backlog de ' + D.vendas_ger : '') + '. A OP sai daqui quando a linha começa (vai para Em produção) e some de vez quando é salva. Término previsto: fila de cada linha, seg–sex, 08–12 e 13–17. Verde = termina no dia programado; amarelo = passa para outro dia.';
-    if (!L.length) { const tr = document.createElement('tr'), c0 = document.createElement('td'); c0.colSpan = 13; c0.textContent = 'Nenhuma OP programada nesse período.'; c0.style.color = 'var(--muted)'; tr.appendChild(c0); tb.replaceChildren(tr); return; }
+    if (!L.length) { const tr = document.createElement('tr'), c0 = document.createElement('td'); c0.colSpan = 12; c0.textContent = 'Nenhuma OP programada nesse período.'; c0.style.color = 'var(--muted)'; tr.appendChild(c0); tb.replaceChildren(tr); return; }
     const TT = { s: ['Serigrafia', '#c4b5fd'], p: ['Pedido', '#1ed99b'], e: ['Estoque', '#6fb0ff'] };
     tb.replaceChildren(...L.map((x) => {
       const r = x.r, ip = x.ip, tr = document.createElement('tr'), td = (t, c) => { const e = document.createElement('td'); e.textContent = t; if (c) e.className = c; tr.appendChild(e); return e; };
@@ -2611,7 +2614,7 @@ html,body{margin:0;background:#0b0b0f;}
       const tc = td(TT[x.tipo][0]); tc.style.color = TT[x.tipo][1]; tc.style.fontWeight = '600';
       const pe = td(ip.ped || '—'); if (ip.ped) { pe.style.color = '#fbbf24'; pe.style.fontWeight = '600'; } if (ip.cli) pe.title = nomeBonito(ip.cli);
       const vt = td(ip.ped && ip.tot ? (ip.aprox ? '≈ ' : '') + brl2.format(ip.tot) : '—', 'n');
-      td(ip.vend ? nomeBonito(ip.vend) : '—'); td(ip.cli || '—'); td(r.cod_pa || ''); const dd = td(x.desc || '—', 'fds'); dd.title = x.desc || '';
+      td(ip.vend ? nomeBonito(ip.vend) : '—'); td(ip.cli || '—'); const dd = td((r.cod_pa || '') + (x.desc ? ' · ' + x.desc : ''), 'fds'); dd.title = dd.textContent;
       td(nf.format(r.qtd_prog || 0), 'n'); td(x.prev ? Math.floor(x.prev / 60) + 'h' + pad(Math.floor(x.prev % 60)) : '—', 'n');
       const mesmo = isoD(x.fim) === r.data, pf = td((isoD(x.fim) === h ? 'Hoje ' : ddD(x.fim) + ' ') + hmD(x.fim)); pf.style.fontWeight = '600'; pf.style.color = mesmo ? '#1ed99b' : '#fbbf24'; pf.title = 'Entra na linha ' + ddD(x.ini) + ' ' + hmD(x.ini);
       return tr;
