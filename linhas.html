@@ -284,9 +284,9 @@
     Object.keys(D.vend_logo || {}).forEach(function(k){ VLG[k] = D.vend_logo[k]; });
     (D.vendas || []).forEach(function(v){ if (v.vend) VB[String(v.ped)] = v.vend; });
     (D.pcp || []).forEach(function(r){
-      var m = String(r.modelo || '').match(/SERIGRAF(?:IA|ADO|ADA)\s+(.+)$/i), p = String(r.pedido || '').trim(); if (!m || !p) return;
-      var k = vkey(m[1]); if (!k) return; PLG[p] = k;
-      if (VB[p]) { var d = r.inicio || r.fim || ''; if (!VLG[k] || String(VLG[k].d || '') <= d) VLG[k] = { v: VB[p], n: m[1].trim(), ped: p, d: d }; }
+      var nm = window.WDNL ? window.WDNL(r.modelo) : '', p = String(r.pedido || '').trim(); if (!nm || !p) return;
+      var k = vkey(nm); if (!k) return; PLG[p] = k;
+      if (VB[p]) { var d = r.inicio || r.fim || ''; if (!VLG[k] || String(VLG[k].d || '') <= d) VLG[k] = { v: VB[p], n: nm, ped: p, d: d }; }
     });
   }
   window.WDV = function(p){ var k = PLG[String(p || '').trim()]; return k && VLG[k] ? VLG[k].v : ''; };
@@ -414,15 +414,24 @@
   function mk(t, c, x){ var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
   // ---- ligação pedido → foto da logo (código + nome do cliente) ----
   function lgT(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim().split(' ').filter(function(w){ return w && !/^(E|DE|DA|DO)$/.test(w); }); }
-  function nomeLogo(desc){ var m = String(desc || '').match(/SERIGRAF(?:IA|ADO|ADA)\s+(.+)$/i); return m ? m[1].replace(/\s+/g, ' ').trim() : ''; }
+  function nomeLogo(desc){
+    var s = String(desc || '').replace(/\s+/g, ' ').trim(), m = s.match(/SERIGRAF(?:IA|ADO|ADA)\s+(.+)$/i);
+    if (m) return m[1].trim();
+    // sem SERIGRAFIA: o nome da logo vem no fim, depois da marca/modelo (ex.: "... AX3000 NOKIA IBI", "... GPON QUICKNET")
+    m = s.match(/^.*\b(?:NOKIA|HUAWEI|TP-?LINK|FIBERHOME|AWIRE|GIGA|GPON|LOCAL)\s+(.+)$/i); if (!m) return '';
+    var n = m[1].trim().replace(/^PERSONALIZAD[OA]S?\s+/i, ''), w = n.split(' ');
+    if (w.length > 4 || w.some(function(t){ return /\d/.test(t) && /[A-Za-z]/.test(t) || /^-+$/.test(t) || /[.\/]/.test(t) || /^(TERMINAL|TE|ROUTER|PORTAS?|PORT|GIGABIT|FXS|ONU|WI-?FI\d*|LAN|WAN|OLT|SFP|GE|DE|S|VOIP)$/i.test(t); })) return '';
+    return n;
+  }
+  if (typeof window !== 'undefined') window.WDNL = nomeLogo;
   function lgLev(a, b){ if (Math.abs(a.length - b.length) > 1) return 9; var p = [], c, i, j; for (j = 0; j <= b.length; j++) p[j] = j; for (i = 1; i <= a.length; i++){ c = [i]; for (j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; }
   function acharLogo(L, cods, nome, soCod){
-    var r0 = acharLogo1(L, cods, nome, soCod); if (r0) return r0;
-    // "ATEL TELECOM" na descrição e "ATEL" na pasta: tenta sem a palavra do fim, só na pasta do mesmo código
-    var w = lgT(nome); while (w.length > 1 && /^(TELECOM|TELECOMUNICACOES|TELECOMUNICACAO|INTERNET|FIBRA|PROVEDOR|LTDA|ME|EIRELI)$/.test(w[w.length - 1])) { w.pop(); var r1 = acharLogo1(L, cods, w.join(' '), true); if (r1) return r1; }
+    var r0 = acharLogo1(L, cods, nome, soCod, lgT(nome)); if (r0) return r0;
+    // "ATEL TELECOM" / "MEGANET RJ" na descrição e "ATEL" / "MEGANET" na pasta: tira palavras do fim, só na pasta do mesmo código
+    var w = lgT(nome), todos = lgT(nome); while (w.length > 1) { w.pop(); var pj = w.join(''); if (pj.length < 3 || /^(TELECOM|TELECOMUNICACOES|NET|FIBRA|INTERNET|PROVEDOR|REDE|DIGITAL|WEB|LINK|TELE|CONECT|CONNECT)$/.test(pj)) continue; var r1 = acharLogo1(L, cods, w.join(' '), true, todos); if (r1) return r1; }
     return null;
   }
-  function acharLogo1(L, cods, nome, soCod){
+  function acharLogo1(L, cods, nome, soCod, todos){
     var nj = lgT(nome).join(''); if (nj.length < 2) return null;
     cods = (cods || []).map(function(c){ return String(c || '').trim(); }).filter(Boolean);
     var best = null, bs = 0;
@@ -434,7 +443,8 @@
       }
       var mc = cods.indexOf(String(x.cod)) >= 0;
       if (!hit || (!mc && (hit === 1 || soCod))) return; // parecido (erro de digitação) só vale com o mesmo código
-      var sc = (mc ? 10 : 0) + hit * 2 + (x.src === 'admin' ? 1.5 : x.src === 'sp' ? 1 : 0);
+      var ov = (todos || []).filter(function(x2){ return t.indexOf(x2) >= 0; }).length;
+      var sc = ov * 0.01 + (mc ? 10 : 0) + hit * 2 + (x.src === 'admin' ? 1.5 : x.src === 'sp' ? 1 : 0);
       if (sc > bs || (sc === bs && best && (x.ts || 0) > (best.ts || 0))) { bs = sc; best = x; }
     });
     return best;
