@@ -2486,12 +2486,26 @@ html,body{margin:0;background:#0b0b0f;}
   }
   function andDel(li, op) { if (!FB.and || !li) return; const cur = (window.WD_AND || []).find((x) => x._id === 'L' + li); if (cur && (!op || cur.op === op)) FB.and.doc('L' + li).delete().catch((e) => console.error(e)); }
   // pedido e valor da OP em produção (pedido do formulário ou da planilha de produção; valor do PCP)
-  let ipRef = null; const IP = { ped: new Map(), pap: new Map(), vpc: new Map(), vcod: new Map(), vop: new Map(), vpp: new Map(), pers: new Set(), pcod: new Set() }; const brl2 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  let ipRef = null; const IP = { ped: new Map(), pap: new Map(), vpc: new Map(), vcod: new Map(), vop: new Map(), vpp: new Map(), pers: new Set(), pcod: new Set(), vped: new Map() };
+  function nomeLogoP(desc){
+    var s = String(desc || '').replace(/\s+/g, ' ').trim(), m = s.match(/SERIGRAF(?:IA|ADO|ADA)\s+(.+)$/i);
+    if (m) return m[1].trim();
+    // sem SERIGRAFIA: o nome da logo vem no fim, depois da marca/modelo (ex.: "... AX3000 NOKIA IBI", "... GPON QUICKNET")
+    m = s.match(/^.*\b(?:NOKIA|HUAWEI|TP-?LINK|FIBERHOME|AWIRE|GIGA|GPON|LOCAL)\s+(.+)$/i); if (!m) return '';
+    var n = m[1].trim().replace(/^PERSONALIZAD[OA]S?\s+/i, ''), w = n.split(' ');
+    if (w.length > 4 || w.some(function(t){ return /\d/.test(t) && /[A-Za-z]/.test(t) || /^-+$/.test(t) || /[.\/]/.test(t) || /^(TERMINAL|TE|ROUTER|PORTAS?|PORT|GIGABIT|FXS|ONU|WI-?FI\d*|LAN|WAN|OLT|SFP|GE|DE|S|VOIP)$/i.test(t); })) return '';
+    return n;
+  }
+ const brl2 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   function nomeBonito(n) { return String(n || '').toLowerCase().replace(/(^|\s)\S/g, function(c){ return c.toUpperCase(); }).replace(/\b(De|Da|Do|Dos|Das|E)\b/g, function(w){ return w.toLowerCase(); }); }
   const ehSerig = (x) => !!(x.pers || x.cli || IP.pers.has(x.data + '|' + Number(x.linha) + '|' + x.cod) || IP.pcod.has(String(x.cod)) || /SERIGRAF|PERSONALIZ/i.test(String(x.desc || '')));
   function infoPed(x) {
     const D = window.WD_DADOS || {};
-    if (D !== ipRef) { ipRef = D; IP.ped.clear(); IP.pap.clear(); IP.vpc.clear(); IP.vcod.clear(); IP.vop.clear(); IP.vpp.clear(); IP.pers.clear(); IP.pcod.clear();
+    if (D !== ipRef) { ipRef = D; IP.ped.clear(); IP.pap.clear(); IP.vpc.clear(); IP.vcod.clear(); IP.vop.clear(); IP.vpp.clear(); IP.pers.clear(); IP.pcod.clear(); IP.vped.clear();
+      { // vendedor do pedido: coluna VENDEDOR do PCP (nome ou código); sem nada, o vendedor que já atendeu a logo
+        const VC = D.vend_cod || {}, VL = D.vend_logo || {}, vk = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim().split(' ').filter((w) => w && !/^(E|DE|DA|DO)$/.test(w)).join('');
+        (D.pcp || []).forEach((r) => { const p = String(r.pedido || '').trim(), c = String(r.vcod || '').trim(); if (p && c && !IP.vped.get(p)) IP.vped.set(p, /^\d+$/.test(c) ? (VC[c] || 'Cód. ' + c) : c); });
+        (D.pcp || []).forEach((r) => { const p = String(r.pedido || '').trim(); if (!p || IP.vped.get(p)) return; const k = vk(nomeLogoP(r.modelo)); if (k && VL[k]) IP.vped.set(p, VL[k].v); }); }
       (D.producao || []).forEach((r) => { if (/PERSONALIZ/i.test(String(r.fabricante || r.fab_planilha || ''))) IP.pers.add(r.data + '|' + Number(r.linha) + '|' + r.cod_pa); });
       (D.pcp || []).forEach((r) => { if (r.cod_pa) IP.pcod.add(String(r.cod_pa)); });
       (D.vendas || []).forEach((v) => { const o = { ped: String(v.ped), u: v.qtd > 0 ? v.valor / v.qtd : 0, vend: v.vend || '', cli: v.cli || '' }; if (v.op) IP.vop.set(String(v.op).trim(), o); IP.vpp.set(String(v.ped) + '|' + String(v.cod), o); });
@@ -2503,7 +2517,7 @@ html,body{margin:0;background:#0b0b0f;}
     if (!p) return { ped: '' };
     const bl = (bo && bo.ped === p ? bo : null) || IP.vpp.get(p + '|' + x.cod);
     let vu = bl && bl.u > 0 ? bl.u : (IP.vpc.get(p + '|' + x.cod) || 0), aprox = false; if (!vu && IP.vcod.get(String(x.cod))) { vu = IP.vcod.get(String(x.cod)); aprox = true; }
-    return { ped: p, aprox, tot: vu * (Number(x.qtd) || 0), vend: bl ? bl.vend : '', cli: (bl ? bl.cli : '') || x.cli || '' };
+    return { ped: p, aprox, tot: vu * (Number(x.qtd) || 0), vend: (bl && bl.vend) || IP.vped.get(p) || '', cli: (bl ? bl.cli : '') || x.cli || '' };
   }
 
   // término previsto: soma o tempo previsto a partir do início, só no horário de trabalho (seg–sex, 08–12 e 13–17)
