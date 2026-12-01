@@ -2417,7 +2417,7 @@ html,body{margin:0;background:#0b0b0f;}
     if (!li) { sel.disabled = true; sel.appendChild(new Option('Escolha a linha primeiro', '')); info.textContent = 'Escolha a linha: as OPs que foram programadas na planilha aparecem aqui.'; return; }
     const all0 = ops(), feitoQ = {}, fins = (all0 || []).filter((r) => r.fim);
     fins.forEach((r) => { const k = String(r.op || '').trim(); feitoQ[k] = (feitoQ[k] || 0) + Math.max(0, Number(r.qtd) || 0); });
-    const vistas = new Set(), rs = all0 && [...all0].sort((a, b) => Number(a.id) - Number(b.id)).filter((r) => { if (r.fim) return false; const k = String(r.op).trim(), q0 = Number(r.qtd_prog) || 0, kq = k + '|' + q0; if (vistas.has(kq)) return false; vistas.add(kq); if (k && feitoQ[k] > 0) { if (feitoQ[k] >= q0) { feitoQ[k] -= q0; return false; } feitoQ[k] = 0; } return true; }), fin = fins.length;
+    const vistas = new Set(), rs = all0 && [...all0].sort((a, b) => Number(a.id) - Number(b.id)).flatMap((r) => { if (r.fim) return []; const k = String(r.op).trim(), q0 = Number(r.qtd_prog) || 0, kq = k + '|' + q0; if (vistas.has(kq)) return []; vistas.add(kq); if (k && feitoQ[k] > 0) { if (feitoQ[k] >= q0) { feitoQ[k] -= q0; return []; } const resta = q0 - feitoQ[k]; feitoQ[k] = 0; return [Object.assign({}, r, { qtd_prog: resta, resto: 1 })]; } return [r]; }), fin = fins.length;
     if (rs == null) { sel.disabled = true; sel.appendChild(new Option('Carregando programação…', '')); return; }
     codes();
     if (!rs.length) {
@@ -2426,7 +2426,7 @@ html,body{margin:0;background:#0b0b0f;}
       info.append(w, manBtn()); return;
     }
     sel.disabled = false; sel.appendChild(new Option('Escolha a OP (' + rs.length + ')', ''));
-    rs.forEach((r, i) => { const o = S.cods.get(String(r.cod_pa)); const feito = !!r.fim; sel.appendChild(new Option((r.op || 'sem OP') + ' · ' + r.cod_pa + ' · ' + ((o && o.desc) || '').slice(0, 40) + ' · ' + nf.format(r.qtd_prog || 0) + ' pç' + (feito ? ' · já apontada' : ''), String(i))); });
+    rs.forEach((r, i) => { const o = S.cods.get(String(r.cod_pa)); const feito = !!r.fim; sel.appendChild(new Option((r.op || 'sem OP') + ' · ' + r.cod_pa + ' · ' + ((o && o.desc) || '').slice(0, 40) + ' · ' + nf.format(r.qtd_prog || 0) + ' pç' + (r.resto ? ' · restante' : '') + (feito ? ' · já apontada' : ''), String(i))); });
     info.append(document.createTextNode(rs.length + (rs.length > 1 ? ' OPs a fazer' : ' OP a fazer') + ' nesta linha' + (fin ? ' · ' + fin + (fin > 1 ? ' já finalizadas não aparecem' : ' já finalizada não aparece') : '') + '. '), manBtn());
     S.ops = rs;
     const pend = rs.map((r, i) => r.fim ? -1 : i).filter((i) => i >= 0);
@@ -2592,7 +2592,7 @@ html,body{margin:0;background:#0b0b0f;}
       if (!r.data || r.data < h || r.fim) return; const op = String(r.op || '').trim(), lin = Number(r.linha); if (!op && !r.cod_pa) return;
       const k = r.data + '|' + lin + '|' + op, q0 = Number(r.qtd_prog) || 0, kq = k + '|' + q0;
       if (vistos.has(kq)) return; vistos.add(kq);
-      if (feitoQ[k] > 0) { if (feitoQ[k] >= q0) { feitoQ[k] -= q0; return; } feitoQ[k] = 0; }
+      if (feitoQ[k] > 0) { if (feitoQ[k] >= q0) { feitoQ[k] -= q0; return; } r = Object.assign({}, r, { qtd_prog: q0 - feitoQ[k] }); feitoQ[k] = 0; }
       if (r.data === h && agora.has(lin + '|' + op)) { agora.delete(lin + '|' + op); return; }
       F.push({ r, lin, prev: (Number(r.qtd_prog) || 0) * (Number(r.takt_s) || 0) / 60 });
     });

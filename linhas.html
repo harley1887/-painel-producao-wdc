@@ -357,7 +357,7 @@
       if (!r.data || r.data < h || r.fim) return;
       var op = String(r.op || '').trim(), lin = Number(r.linha); if (!op && !r.cod_pa) return;
       var k = r.data + '|' + lin + '|' + op, q0 = Number(r.qtd_prog) || 0, kq = k + '|' + q0; if (vistos[kq]) return; vistos[kq] = 1;
-      if (feitoQ[k] > 0) { if (feitoQ[k] >= q0) { feitoQ[k] -= q0; return; } feitoQ[k] = 0; }
+      if (feitoQ[k] > 0) { if (feitoQ[k] >= q0) { feitoQ[k] -= q0; return; } r = Object.assign({}, r, { qtd_prog: q0 - feitoQ[k] }); feitoQ[k] = 0; }
       if (r.data === h && agora[lin + '|' + op]) { delete agora[lin + '|' + op]; return; }
       F.push({ r: r, lin: lin, prev: (Number(r.qtd_prog) || 0) * (Number(r.takt_s) || 0) / 60 });
     });
