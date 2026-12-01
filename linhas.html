@@ -143,6 +143,10 @@
 .pp-vazio { color: #8f94a3; padding: 24px 10px; text-align: center; }
 .pp-zoom { position: fixed; inset: 0; background: rgba(0,0,0,.88); display: grid; place-items: center; z-index: 50; cursor: zoom-out; padding: 16px; }
 .pp-zoom img { max-width: 100%; max-height: 100%; border-radius: 10px; }
+.pp-th { display: flex; gap: 8px; flex-wrap: wrap; }
+.pp-th button { width: 64px; height: 48px; padding: 0; border-radius: 8px; overflow: hidden; border: 2px solid #2a2a33; background: #0e0e12; cursor: pointer; }
+.pp-th button.on { border-color: #2f8cff; }
+.pp-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
 </style>
 </head>
 <body>
@@ -430,7 +434,7 @@
       }
       var mc = cods.indexOf(String(x.cod)) >= 0;
       if (!hit || (!mc && (hit === 1 || soCod))) return; // parecido (erro de digitação) só vale com o mesmo código
-      var sc = (mc ? 10 : 0) + hit * 2 + (x.src === 'admin' ? 1 : 0);
+      var sc = (mc ? 10 : 0) + hit * 2 + (x.src === 'admin' ? 1.5 : x.src === 'sp' ? 1 : 0);
       if (sc > bs || (sc === bs && best && (x.ts || 0) > (best.ts || 0))) { bs = sc; best = x; }
     });
     return best;
@@ -466,7 +470,9 @@
   }
   function situ(p){ var h = APV[p]; return h && h.length ? h[h.length - 1].st : 'ag'; }
   function logoDo(p){ var L = PED[p] || [], nome = ''; L.some(function(r){ nome = nomeLogo(r.modelo); return !!nome; }); return nome; }
-  function fotoDo(p){
+  var FMEMO = {};
+  function fotoDo(p){ if (!(p in FMEMO)) FMEMO[p] = fotoDo0(p); return FMEMO[p]; }
+  function fotoDo0(p){
     var L = PED[p] || [], nome = logoDo(p), cods = [];
     L.forEach(function(r){ cods.push(r.cod_pa, r.cod_mp); });
     if (nome) return acharLogo(LOGOS, cods, nome);
@@ -480,6 +486,13 @@
     if (IMG[id]) return IMG[id];
     IMG[id] = db.collection('logoimg').doc(id).get().then(function(d){ return d.exists ? d.data().img : ''; }).catch(function(e){ console.error(e); delete IMG[id]; return ''; });
     return IMG[id];
+  }
+  // todas as fotos da mesma pasta: a escolhida primeiro, depois as que vieram da pasta inteira
+  function imagens(lg){
+    var k = lgT(lg.pasta).join(''), out = [], add = function(x){ if (x.n) for (var i = 0; i < x.n; i++) out.push(x.id + '_' + i); else out.push(x.id); };
+    add(lg);
+    LOGOS.forEach(function(x){ if (x.id !== lg.id && lgT(x.pasta).join('') === k && String(x.fab || '') === String(lg.fab || x.fab || '')) add(x); });
+    return out;
   }
   function pill(s){ return mk('span', 'pp-pill ' + s, s === 'ok' ? 'Logo aprovada' : s === 'no' ? 'Não aprovada' : 'Aguardando'); }
   function zoom(src){ var z = mk('div', 'pp-zoom'), im = mk('img'); im.src = src; im.alt = 'Foto da logo'; z.appendChild(im); z.onclick = function(){ z.remove(); }; document.body.appendChild(z); }
@@ -497,17 +510,28 @@
     var res = mk('div', 'pp-res'), esq = mk('div', 'pp-esq'), dir = mk('div', 'pp-dir');
     // foto
     var ft = mk('div', 'pp-foto');
+    var thumbs = mk('div', 'pp-th');
     if (lg) {
-      ft.appendChild(mk('div', 'sem', 'Carregando a foto…'));
-      pegaImg(lg.id).then(function(src){
-        if (atual !== p) return; ft.replaceChildren();
-        if (!src) { ft.appendChild(mk('div', 'sem', 'Não consegui abrir a foto. Tente de novo.')); return; }
-        var im = mk('img'); im.src = src; im.alt = 'Foto da logo ' + logo; im.title = 'Clique para ampliar'; im.onclick = function(){ zoom(src); }; ft.appendChild(im);
+      var refs = imagens(lg);
+      var mostra = function(id){
+        ft.replaceChildren(mk('div', 'sem', 'Carregando a foto…'));
+        Array.prototype.forEach.call(thumbs.children, function(t){ t.classList.toggle('on', t.dataset.id === id); });
+        pegaImg(id).then(function(src){
+          if (atual !== p) return; ft.replaceChildren();
+          if (!src) { ft.appendChild(mk('div', 'sem', 'Não consegui abrir a foto. Tente de novo.')); return; }
+          var im = mk('img'); im.src = src; im.alt = 'Foto da logo ' + logo; im.title = 'Clique para ampliar'; im.onclick = function(){ zoom(src); }; ft.appendChild(im);
+        });
+      };
+      if (refs.length > 1) refs.forEach(function(id){
+        var t = mk('button'); t.type = 'button'; t.dataset.id = id; t.title = 'Ver esta foto';
+        pegaImg(id).then(function(src){ if (src) { var i = mk('img'); i.src = src; i.alt = ''; t.appendChild(i); } });
+        t.onclick = function(){ mostra(id); }; thumbs.appendChild(t);
       });
+      mostra(refs[0]);
     } else ft.appendChild(mk('div', 'sem', logo ? 'Ainda não tem foto da logo "' + logo + '".\nO Lucas pode subir a foto pelo Admin, ou criar a pasta no SharePoint (código - PERSONALIZADO - cliente).' : 'A descrição deste pedido não traz o nome da logo (SERIGRAFIA …) e não achei foto pelo nome do cliente.'));
     var ln = mk('div', 'pp-ln'); ln.append(document.createTextNode('Logo: '), mk('b', '', logo || (lg ? 'pelo cliente' : '—')));
-    esq.append(ft, ln);
-    if (lg) esq.appendChild(mk('div', 'pp-orig', lg.src === 'admin' ? 'Foto enviada pelo Admin' + (lg.por ? ' (' + quem(lg.por) + ')' : '') : 'Foto da pasta: ' + (lg.fab ? lg.fab + ' › ' : '') + lg.pasta));
+    esq.append(ft); if (thumbs.children.length) esq.appendChild(thumbs); esq.appendChild(ln);
+    if (lg) esq.appendChild(mk('div', 'pp-orig', lg.src === 'admin' ? 'Foto enviada pelo Admin' + (lg.por ? ' (' + quem(lg.por) + ')' : '') : (lg.src === 'pasta' ? 'Fotos da pasta: ' : 'Foto da pasta: ') + (lg.fab ? lg.fab + ' › ' : '') + lg.pasta));
     // dados do pedido
     var kv = mk('div', 'pp-kv'), kvi = function(k, v, c){ var d = mk('div', c); d.append(document.createTextNode(k), mk('b', '', v)); kv.appendChild(d); };
     var qtd = L.reduce(function(a, r){ return a + (Number(r.qtd) || 0); }, 0);
@@ -573,11 +597,11 @@
   function redesenha(){ fila(); if (atual && !$('pp-out').hidden) { var a = document.activeElement; if (!(a && a.tagName === 'TEXTAREA' && $('pp-out').contains(a))) abrir(atual); } }
 
   window.WDP = {
-    dados: function(d){ D = d; indexar(); redesenha(); },
+    dados: function(d){ D = d; FMEMO = {}; indexar(); redesenha(); },
     entrou: function(base, u){
       db = base; user = u; erroApv = '';
       if (uL) uL(); if (uA) uA();
-      uL = db.collection('logos').onSnapshot(function(s){ LOGOS = s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }); redesenha(); }, function(e){ console.error(e); });
+      uL = db.collection('logos').onSnapshot(function(s){ FMEMO = {}; LOGOS = s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }); redesenha(); }, function(e){ console.error(e); });
       uA = db.collection('aprov').onSnapshot(function(s){
         APV = {}; s.docs.forEach(function(d){ var x = d.data(); (APV[x.ped] = APV[x.ped] || []).push(x); });
         Object.keys(APV).forEach(function(k){ APV[k].sort(function(a, b){ return (a.quando || 0) - (b.quando || 0); }); });

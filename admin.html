@@ -22,6 +22,8 @@
 #fotos .tr input[type=text]{width:150px}
 #fotos .tr label{display:inline-block;background:#2a2a33;color:#ececf1;font-size:13px;font-weight:600;border-radius:8px;padding:9px 12px;cursor:pointer}
 #fotos .tr label input{display:none}
+#fotos .ck{font-size:12px;color:#8f94a3;display:flex;align-items:center;gap:6px}
+#fotos .ck input{width:auto;margin:0}
 </style>
 </head>
 <body>
@@ -57,6 +59,10 @@
     <h1>Fotos das logos (personalizados)</h1>
     <div class="sub" id="fcnt">Carregando…</div>
     <div class="fl" id="flist"></div>
+    <div class="sub" style="text-align:left;margin:0">Subir <b>todas</b> as fotos de uma vez: no SharePoint, baixe a pasta PERSONALIZADOS, extraia o zip e escolha a pasta aqui.</div>
+    <div class="tr"><label>Escolher a pasta PERSONALIZADOS<input id="fdir" type="file" webkitdirectory multiple></label><span class="ck"><input type="checkbox" id="frefaz"> refazer as que já subiram</span></div>
+    <div class="msg" id="fdmsg"></div>
+    <button class="sec" id="fpara" type="button" hidden>Parar</button>
     <div class="sub" style="text-align:left;margin:0">Trocar a foto de um pedido (quando a foto está errada):</div>
     <div class="tr"><input id="fped" type="text" inputmode="numeric" placeholder="Nº do pedido" aria-label="Número do pedido"><label>Escolher foto<input id="ffile" type="file" accept="image/*"></label></div>
     <div class="msg" id="fmsg"></div>
@@ -354,7 +360,7 @@ return { columns: ['id', 'grupo', 'modelo', 'cod_mp', 'cod_pa', 'qtd', 'status',
       }
       var mc = cods.indexOf(String(x.cod)) >= 0;
       if (!hit || (!mc && (hit === 1 || soCod))) return; // parecido (erro de digitação) só vale com o mesmo código
-      var sc = (mc ? 10 : 0) + hit * 2 + (x.src === 'admin' ? 1 : 0);
+      var sc = (mc ? 10 : 0) + hit * 2 + (x.src === 'admin' ? 1.5 : x.src === 'sp' ? 1 : 0);
       if (sc > bs || (sc === bs && best && (x.ts || 0) > (best.ts || 0))) { bs = sc; best = x; }
     });
     return best;
@@ -426,6 +432,44 @@ return { columns: ['id', 'grupo', 'modelo', 'cod_mp', 'cod_pa', 'qtd', 'status',
     }).then(function(){ dizer('fmsg', rot + ' enviada! Já aparece para o comercial.', 'ok'); })
       .catch(function(e){ console.error(e); dizer('fmsg', e && e.message === 'img' ? 'Este arquivo não é uma foto.' : e && e.code === 'permission-denied' ? 'Falta colar a regra das fotos no Firebase.' : 'Não enviou. Tente de novo.', 'erro'); });
   }
+  // ---- pasta inteira (todas as fotos) ----
+  var fParar = false;
+  $('fpara').onclick = function(){ fParar = true; };
+  function fHash(t){ var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0; return h.toString(36); }
+  $('fdir').onchange = function(){
+    var arqs = Array.prototype.slice.call(this.files).filter(function(f){ return /\.(jpe?g|png|webp)$/i.test(f.name); }); this.value = '';
+    var G = {};
+    arqs.forEach(function(f){
+      var pt = String(f.webkitRelativePath || f.name).split('/'); if (pt.length < 3) return;
+      var pasta = pt[pt.length - 2].trim(), fab = pt.length >= 4 ? pt[pt.length - 3].trim() : '';
+      if (!pasta || /^nova pasta/i.test(pasta)) return;
+      var k = fab + '/' + pasta; (G[k] = G[k] || { pasta: pasta, fab: fab, fs: [] }).fs.push(f);
+    });
+    var ks = Object.keys(G).sort(), ja = {}, refaz = $('frefaz').checked;
+    FLOG.forEach(function(x){ ja[x.id] = x.n || 1; });
+    if (!ks.length) { dizer('fdmsg', 'Não achei fotos nessa pasta. Escolha a pasta PERSONALIZADOS (a que tem HUAWEI, NOKIA…).', 'erro'); return; }
+    var feitas = 0, pul = 0, erros = 0; fParar = false; $('fpara').hidden = false; $('fdir').disabled = true;
+    var uma = function(i){
+      if (i >= ks.length || fParar) return Promise.resolve();
+      var g = G[ks[i]], id = ('pf_' + lgT(g.pasta).join('_').slice(0, 60) + '_' + fHash(ks[i])), fs = g.fs.sort(function(a, b){ return a.name.localeCompare(b.name); }).slice(0, 4);
+      if (!refaz && ja[id]) { pul++; return uma(i + 1); }
+      dizer('fdmsg', 'Subindo ' + (i + 1) + ' de ' + ks.length + ': ' + (g.fab ? g.fab + ' › ' : '') + g.pasta);
+      var imgs = [];
+      var cada = function(j){ if (j >= fs.length) return Promise.resolve(); return fReduzir(fs[j]).then(function(u){ imgs.push(u); }, function(){}).then(function(){ return cada(j + 1); }); };
+      return cada(0).then(function(){
+        if (!imgs.length) return;
+        var b = db.batch(), m = String(g.pasta).match(/^\s*(\d+)/);
+        b.set(db.collection('logos').doc(id), { pasta: g.pasta, cod: m ? m[1] : '', fab: g.fab, src: 'pasta', n: imgs.length, ts: Date.now(), por: auth.currentUser.email });
+        imgs.forEach(function(u, n){ b.set(db.collection('logoimg').doc(id + '_' + n), { img: u }); });
+        return b.commit().then(function(){ feitas++; });
+      }).catch(function(e){ console.error(e); erros++; if (e && e.code === 'permission-denied') { fParar = true; } })
+        .then(function(){ return uma(i + 1); });
+    };
+    uma(0).then(function(){
+      $('fpara').hidden = true; $('fdir').disabled = false;
+      dizer('fdmsg', (fParar ? 'Parado. ' : 'Pronto! ') + feitas + ' pastas enviadas' + (pul ? ', ' + pul + ' já estavam no painel' : '') + (erros ? ', ' + erros + ' com erro (escolha a pasta de novo para tentar)' : '') + '.', erros ? 'erro' : 'ok');
+    });
+  };
   $('ffile').onchange = function(){
     var file = this.files[0], p = $('fped').value.replace(/\D/g, ''); this.value = '';
     if (!file) return;
