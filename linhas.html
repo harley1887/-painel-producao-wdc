@@ -284,8 +284,8 @@
     Object.keys(D.vend_logo || {}).forEach(function(k){ VLG[k] = D.vend_logo[k]; });
     (D.vendas || []).forEach(function(v){ if (v.vend) VB[String(v.ped)] = v.vend; });
     Object.keys(D.vend_cod || {}).forEach(function(k){ VCD[k] = D.vend_cod[k]; });
-    (D.pcp || []).forEach(function(r){ var c = String(r.vcod || '').trim(), p = String(r.pedido || '').trim(); if (!c || !p) return; PVC[p] = c; if (VB[p]) VCD[c] = VB[p]; });
-    Object.keys(PVC).forEach(function(p){ if (!VB[p] && VCD[PVC[p]]) VB[p] = VCD[PVC[p]]; });
+    (D.pcp || []).forEach(function(r){ var c = String(r.vcod || '').trim(), p = String(r.pedido || '').trim(); if (!c || !p) return; PVC[p] = c; if (VB[p] && /^\d+$/.test(c)) VCD[c] = VB[p]; });
+    Object.keys(PVC).forEach(function(p){ var c = PVC[p]; if (!VB[p]) VB[p] = /^\d+$/.test(c) ? (VCD[c] || '') : c; if (!VB[p]) delete VB[p]; });
     (D.pcp || []).forEach(function(r){
       var nm = window.WDNL ? window.WDNL(r.modelo) : '', p = String(r.pedido || '').trim(); if (!nm || !p) return;
       var k = vkey(nm); if (!k) return; PLG[p] = k;
@@ -294,7 +294,7 @@
   }
   // vendedor: 1) código do vendedor no PCP  2) a logo já atendida por alguém
   window.WDVL = function(p){ p = String(p || '').trim(); return !PVC[p]; };
-  window.WDV = function(p){ p = String(p || '').trim(); if (PVC[p]) return VCD[PVC[p]] || 'Cód. ' + PVC[p]; var k = PLG[p]; return k && VLG[k] ? VLG[k].v : ''; };
+  window.WDV = function(p){ p = String(p || '').trim(); if (PVC[p]) return /^\d+$/.test(PVC[p]) ? (VCD[PVC[p]] || 'Cód. ' + PVC[p]) : PVC[p]; var k = PLG[p]; return k && VLG[k] ? VLG[k].v : ''; };
   function nomeBonito(n){ return String(n || '').toLowerCase().replace(/(^|\s)\S/g, function(c){ return c.toUpperCase(); }).replace(/\b(De|Da|Do|Dos|Das|E)\b/g, function(w){ return w.toLowerCase(); }); }
   function ehSerig(data, linha, cod, desc, pers){ return !!(pers || PERS[data + '|' + Number(linha) + '|' + cod] || PCOD[String(cod)] || /SERIGRAF|PERSONALIZ/i.test(String(desc || ''))); }
   function infoPed(data, linha, cod, hint, qtd, op){
