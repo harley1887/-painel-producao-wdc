@@ -2740,7 +2740,7 @@ html,body{margin:0;background:#0b0b0f;}
   } catch (e) { console.error(e); }
   // filtros de coluna (▾) da tabela de lançamentos, como no Excel
   const MF = { data: null, linha: null, op: null, cod: null, desc: null };
-  const MFV = { data: (r) => r.data || '', linha: (r) => String(r.linha || ''), op: (r) => String(r.op || '(vazio)'), cod: (r) => String(r.cod || '(vazio)'), desc: (r) => String(r.desc || '(vazio)').trim() };
+  const MFV = { data: (r) => r.data || '', linha: (r) => String(r.linha || ''), op: (r) => String(r.op || '(vazio)'), cod: (r) => String(r.cod || '(vazio)'), desc: (r) => String(r.desc || descCod(r.cod, r.ped) || '(vazio)').trim() };
   const MFL = { data: (v) => br(v), linha: (v) => 'Linha ' + pad(v), op: (v) => v, cod: (v) => v, desc: (v) => v };
   const mfPass = (r, skip) => Object.keys(MF).every((k) => k === skip || !MF[k] || MF[k].has(MFV[k](r)));
   const mPop = document.createElement('div'); mPop.className = 'wd-pop'; mPop.hidden = true; document.getElementById('dash-root').appendChild(mPop);
@@ -2773,7 +2773,7 @@ html,body{margin:0;background:#0b0b0f;}
     vis.forEach((r, i) => {
       const tr = document.createElement('tr');
       const td = (t, c) => { const x = document.createElement('td'); x.textContent = t; if (c) x.className = c; tr.appendChild(x); return x; };
-      td(br(r.data)); td('L' + pad(r.linha)); td(r.op); td(r.cod); td(r.desc || '—'); td(nf.format(r.qtd || 0), 'n'); { const fe = Math.max(0, (Number(r.qtd) || 0) - (Number(r.sem) || 0)), c = td(nf.format(fe), 'n'); c.style.fontWeight = '600'; c.style.color = fe < (Number(r.qtd) || 0) ? '#fbbf24' : '#1ed99b'; c.title = 'Feito = quantidade − peças que ficaram sem fazer'; } td(String(r.takt).replace('.', ','), 'n'); td(r.ini); td(r.fim); td(hms(r.prev), 'n');
+      td(br(r.data)); td('L' + pad(r.linha)); td(r.op); td(r.cod); { const ds0 = r.desc || descCod(r.cod, r.ped) || '—', dc = td(ds0); dc.title = ds0; } td(nf.format(r.qtd || 0), 'n'); { const fe = Math.max(0, (Number(r.qtd) || 0) - (Number(r.sem) || 0)), c = td(nf.format(fe), 'n'); c.style.fontWeight = '600'; c.style.color = fe < (Number(r.qtd) || 0) ? '#fbbf24' : '#1ed99b'; c.title = 'Feito = quantidade − peças que ficaram sem fazer'; } td(String(r.takt).replace('.', ','), 'n'); td(r.ini); td(r.fim); td(hms(r.prev), 'n');
       const rt = td('', 'n'), p = document.createElement('span'); p.className = 'mg-pill ' + (r.prev != null && r.real > r.prev ? 'late' : 'ok'); p.textContent = hms(r.real); rt.appendChild(p);
       td(nf.format(r.sem), 'n'); td(r.ali || '—'); td(r.int || '—'); td(r.emb || '—');
       { const pa = r.paradas || [], c = td(pa.length ? pa.map((x) => x.mot + ' ' + x.min + ' min').join(' · ') : '—'); if (pa.length) { c.title = pa.map((x) => x.ini + '–' + x.fim + ' · ' + x.mot + ' · ' + x.min + ' min').join('\n'); c.style.color = '#f87171'; } }
