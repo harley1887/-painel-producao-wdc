@@ -2415,7 +2415,9 @@ html,body{margin:0;background:#0b0b0f;}
     const sel = $('mg-opsel'), info = $('mg-opinfo'), li = $('mg-linha').value;
     sel.replaceChildren(); info.replaceChildren(); manual = false; setManual(false); pickOp(null);
     if (!li) { sel.disabled = true; sel.appendChild(new Option('Escolha a linha primeiro', '')); info.textContent = 'Escolha a linha: as OPs que foram programadas na planilha aparecem aqui.'; return; }
-    const all0 = ops(), feitas = new Set((all0 || []).filter((r) => r.fim).map((r) => String(r.op).trim())), vistas = new Set(), rs = all0 && all0.filter((r) => { const k = String(r.op).trim(); if (r.fim || feitas.has(k) || (k && vistas.has(k))) return false; vistas.add(k); return true; }), fin = feitas.size;
+    const all0 = ops(), feitoQ = {}, fins = (all0 || []).filter((r) => r.fim);
+    fins.forEach((r) => { const k = String(r.op || '').trim(); feitoQ[k] = (feitoQ[k] || 0) + Math.max(0, Number(r.qtd) || 0); });
+    const vistas = new Set(), rs = all0 && [...all0].sort((a, b) => Number(a.id) - Number(b.id)).filter((r) => { if (r.fim) return false; const k = String(r.op).trim(), q0 = Number(r.qtd_prog) || 0, kq = k + '|' + q0; if (vistas.has(kq)) return false; vistas.add(kq); if (k && feitoQ[k] > 0) { if (feitoQ[k] >= q0) { feitoQ[k] -= q0; return false; } feitoQ[k] = 0; } return true; }), fin = fins.length;
     if (rs == null) { sel.disabled = true; sel.appendChild(new Option('Carregando programação…', '')); return; }
     codes();
     if (!rs.length) {
