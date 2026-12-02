@@ -191,6 +191,17 @@
 .pc-f .tx { font-size: 11.5px; color: #8f94a3; padding: 6px 8px; overflow-wrap: anywhere; }
 .pc-f .tx b { color: #c4b5fd; display: block; font-size: 12.5px; }
 .ax-pane select { font: inherit; font-size: 13px; color: #ececf1; background: #111116; border: 1px solid #2a2a33; border-radius: 8px; padding: 7px 10px; }
+
+.ax-alerta { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: rgba(251,191,36,.10); border: 1px solid rgba(251,191,36,.45); border-radius: 12px; padding: 12px 16px; color: #fde68a; font-size: 14px; }
+.ax-alerta[hidden] { display: none; }
+.ax-alerta b { color: #fbbf24; }
+.ax-alerta .pp-btn { padding: 8px 14px; background: #fbbf24; border-color: #fbbf24; color: #1a1a1a; }
+.ax-toast { position: fixed; right: 16px; bottom: 16px; z-index: 60; max-width: min(380px, calc(100vw - 32px)); background: #24243a; border: 1px solid #fbbf24; color: #ececf1; border-radius: 12px; padding: 12px 14px; font-size: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.5); cursor: pointer; }
+.pc-lado { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 14px; align-items: start; }
+.pc-lado.so { grid-template-columns: 1fr; }
+@media (max-width: 860px) { .pc-lado { grid-template-columns: 1fr; } }
+.pc-ax { display: grid; gap: 10px; }
+.pc-ax-t { font-size: 13px; font-weight: 700; color: #ececf1; }
 </style>
 </head>
 <body>
@@ -229,6 +240,7 @@
     </section>
     </div>
     <div id="pg-per" class="lv-pg" hidden>
+      <div class="ax-alerta" id="ax-al" hidden></div>
       <section class="lv-card">
         <div class="hd"><h2>Aprovação de logo do personalizado</h2><button type="button" class="ax-clip" id="ax-btn" title="Anexos: arte da ADM de vendas e foto do teste" aria-expanded="false" aria-controls="ax-pane"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M21.4 11.1l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Anexos</span><b class="ax-n" id="ax-n" hidden></b><svg class="cv" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
         <div class="lv-sub">Busque pelo número do pedido ou pelo nome do cliente (logo). Aparecem o código, a descrição, o nome da logo e a foto. Depois é só marcar se a logo está aprovada.</div>
@@ -242,6 +254,7 @@
             <datalist id="pp-cl"></datalist>
             <button class="pp-btn pri" type="submit">Buscar cliente</button>
           </form>
+          <button type="button" class="pp-btn" id="pp-limpa">Limpar filtro</button>
         </div>
       </section>
       <section class="lv-card ax-pane" id="ax-pane" hidden></section>
@@ -647,8 +660,7 @@
       esq.appendChild(ch);
     }
     esq.append(ft); if (thumbs.children.length) esq.appendChild(thumbs); esq.appendChild(ln);
-    var axp0 = AX.filter(function(a){ return a.ped === p && a.st !== 'ok'; });
-    if (axp0.length) { var axl = mk('button', 'pp-op'); axl.type = 'button'; axl.appendChild(mk('span', 'tx', '📎 Anexo deste pedido: ' + axSt(axp0[0])[1] + ' · abrir')); axl.onclick = function(){ axAbrir(true); }; esq.appendChild(axl); }
+    AX.filter(function(a){ return a.ped === p && a.st !== 'ok'; }).sort(function(a, b){ return (b.quando || 0) - (a.quando || 0); }).forEach(function(a){ esq.appendChild(axItem(a)); });
     if (lg) esq.appendChild(mk('div', 'pp-orig', lg.src === 'anexo' ? 'Foto do teste aprovada no anexo' + (lg.ts ? ' em ' + quando(lg.ts) : '') + (lg.por ? ' (' + quem(lg.por) + ')' : '') : lg.src === 'admin' ? 'Foto enviada pelo Admin' + (lg.por ? ' (' + quem(lg.por) + ')' : '') : (lg.src === 'pasta' ? 'Fotos da pasta: ' : 'Foto da pasta: ') + (lg.fab ? lg.fab + ' › ' : '') + lg.pasta));
     // dados do pedido
     var kv = mk('div', 'pp-kv'), kvi = function(k, v, c){ var d = mk('div', c); d.append(document.createTextNode(k), mk('b', '', v)); kv.appendChild(d); };
@@ -692,7 +704,7 @@
     if (!D) { var r0 = mk('tr'), c0 = mk('td', 'pp-vazio', 'Carregando…'); c0.colSpan = 10; r0.appendChild(c0); tb.appendChild(r0); return; }
     var q = $('pp-fq').value.trim().toLowerCase(), fs = $('pp-fs').value, fp = $('pp-fp').value, n = 0, agAb = 0;
     var ks = Object.keys(PED);
-    ks.forEach(function(p){ if (aberto(p) && situ(p) === 'ag' && logoDo(p)) agAb++; });
+    ks.forEach(function(p){ if (aberto(p) && situ(p) === 'ag' && logoDo(p)) agAb++; }); agAb += AX.filter(function(x){ return x.st === 'teste'; }).length;
     var dot = $('per-dot'); dot.hidden = !agAb; dot.textContent = agAb; dot.title = agAb + ' logo(s) aguardando aprovação';
     var dt = function(p){ var m = ''; PED[p].forEach(function(r){ var x = r.inicio || r.fim || '9999'; if (x > m) m = x; }); return m; };
     ks.sort(function(a, b){ var sa = situ(a) === 'ag' ? 0 : 1, sb = situ(b) === 'ag' ? 0 : 1; return sa - sb || dt(b).localeCompare(dt(a)) || b.localeCompare(a); }).forEach(function(p){
@@ -713,7 +725,7 @@
   }
   ['pp-fq', 'pp-fs', 'pp-fp'].forEach(function(id){ $(id).addEventListener('input', fila); $(id).addEventListener('change', fila); });
   $('pp-f').addEventListener('submit', function(){ abrir($('pp-q').value); });
-  function redesenha(){ fila(); clientes(); axDraw(); if (/^c:/.test(atual) && !$('pp-out').hidden) { buscaCli(atual.slice(2)); return; } if (atual && !$('pp-out').hidden) { var a = document.activeElement; if (!(a && a.tagName === 'TEXTAREA' && $('pp-out').contains(a))) abrir(atual); } }
+  function redesenha(){ fila(); clientes(); axDraw(); if (/^c:/.test(atual) && !$('pp-out').hidden) { var a1 = document.activeElement; if (!(a1 && a1.tagName === 'TEXTAREA' && $('pp-out').contains(a1))) buscaCli(atual.slice(2)); return; } if (atual && !$('pp-out').hidden) { var a = document.activeElement; if (!(a && a.tagName === 'TEXTAREA' && $('pp-out').contains(a))) abrir(atual); } }
 
   // ---- busca pelo nome do cliente (logo) ----
   function clientes(){
@@ -735,25 +747,26 @@
     var fotos = LG.filter(function(x){ return tem(x.nome || x.pasta); });
     peds.forEach(function(p){ opcoesDo(p).forEach(function(o){ if (fotos.indexOf(o) < 0) fotos.push(o); }); });
     var vis = {}; fotos = fotos.sort(function(a, b){ return (a.src === 'anexo' ? 0 : 1) - (b.src === 'anexo' ? 0 : 1) || (b.ts || 0) - (a.ts || 0); }).filter(function(x){ var k = x.src === 'anexo' ? x.id : lgT(x.pasta).join('') + '|' + (x.fab || ''); if (vis[k]) return false; vis[k] = 1; return true; }).slice(0, 24);
-    var axs = AX.filter(function(a){ return tem(a.cli) && a.st !== 'ok'; });
-    var hd = mk('div', 'hd'); hd.append(mk('h2', '', 'Cliente: ' + q.toUpperCase()), mk('span', 'lv-sub', peds.length + (peds.length === 1 ? ' pedido' : ' pedidos') + ' · ' + fotos.length + (fotos.length === 1 ? ' foto' : ' fotos')));
+    var axs = AX.filter(function(a){ return tem(a.cli); });
+    var hd = mk('div', 'hd'); var nf0 = 0; fotos.forEach(function(x){ nf0 += imagens(x).length; }); hd.append(mk('h2', '', 'Cliente: ' + q.toUpperCase()), mk('span', 'lv-sub', peds.length + (peds.length === 1 ? ' pedido' : ' pedidos') + ' · ' + nf0 + (nf0 === 1 ? ' foto' : ' fotos')));
     out.appendChild(hd);
     if (!peds.length && !fotos.length && !axs.length) { out.appendChild(mk('div', 'pp-vazio', 'Não achei pedido nem foto de logo com "' + q + '". Confira o nome ou busque pelo número do pedido.')); return; }
+    var axc = AX.filter(function(a){ return tem(a.cli) && a.st !== 'ok'; }).sort(function(a, b){ return (b.quando || 0) - (a.quando || 0); });
+    var lado = mk('div', 'pc-lado' + (axc.length ? '' : ' so')), esqF = mk('div');
     if (fotos.length) {
-      var gr = mk('div', 'pc-fotos');
-      fotos.forEach(function(x){
+      var gr = mk('div', 'pc-fotos'), cont = 0;
+      fotos.forEach(function(x){ imagens(x).forEach(function(fid){
+        if (++cont > 40) return;
         var cd = mk('div', 'pc-f'), im = mk('div', 'im', 'Carregando…'), tx = mk('div', 'tx');
         tx.append(mk('b', '', x.src === 'anexo' ? x.nome : curta(x.pasta)), document.createTextNode(x.src === 'anexo' ? 'Teste aprovado no anexo' + (x.ped ? ' · pedido ' + x.ped : '') + (x.ts ? ' · ' + quando(x.ts).slice(0, 10) : '') : x.src === 'admin' ? 'Enviada pelo Admin' : 'Pasta ' + (x.fab || 'SharePoint')));
-        pegaImg(primeira(x)).then(function(src){ im.replaceChildren(); if (!src) { im.textContent = 'Sem foto'; return; } var i = mk('img'); i.src = src; i.alt = 'Logo ' + (x.nome || curta(x.pasta)); im.appendChild(i); im.onclick = function(){ zoom(src); }; });
+        pegaImg(fid).then(function(src){ im.replaceChildren(); if (!src) { im.textContent = 'Sem foto'; return; } var i = mk('img'); i.src = src; i.alt = 'Logo ' + (x.nome || curta(x.pasta)); im.appendChild(i); im.onclick = function(){ zoom(src); }; });
         cd.append(im, tx); gr.appendChild(cd);
-      });
-      out.appendChild(gr);
-    }
-    if (axs.length) {
-      var an = mk('div', 'pp-ops'); an.appendChild(mk('div', 'pp-ops-t', 'Anexo em andamento para este cliente:'));
-      axs.forEach(function(a){ var s = axSt(a), bt = mk('button', 'pp-op'); bt.type = 'button'; bt.append(mk('span', 'tx', a.cli + (a.ped ? ' · pedido ' + a.ped : '') + ' · ' + s[1])); bt.onclick = function(){ axAbrir(true); }; an.appendChild(bt); });
-      out.appendChild(an);
-    }
+      }); });
+      esqF.appendChild(gr);
+    } else esqF.appendChild(mk('div', 'pp-vazio', 'Ainda não tem foto aprovada desta logo.'));
+    lado.appendChild(esqF);
+    if (axc.length) { var dirA = mk('div', 'pc-ax'); dirA.appendChild(mk('div', 'pc-ax-t', '📎 Anexos deste cliente')); axc.forEach(function(a){ dirA.appendChild(axItem(a)); }); lado.appendChild(dirA); }
+    out.appendChild(lado);
     if (peds.length) {
       var tw = mk('div', 'lv-tw'), tb = mk('table', 'lv-tb pp-fila'), th = mk('thead'), tr0 = mk('tr'), bd = mk('tbody');
       ['Pedido', 'Logo', 'Foto', 'Código PA', 'Qtd', 'Produção', 'Situação'].forEach(function(h, i){ tr0.appendChild(mk('th', i === 4 ? 'n' : '', h)); }); th.appendChild(tr0); tb.append(th, bd);
@@ -769,13 +782,30 @@
     }
   }
   $('pp-fc').addEventListener('submit', function(){ AVISO = null; buscaCli($('pp-qc').value); });
+  $('pp-limpa').addEventListener('click', function(){ $('pp-q').value = ''; $('pp-qc').value = ''; AVISO = null; atual = ''; var o = $('pp-out'); o.replaceChildren(); o.hidden = true; $('pp-qc').focus(); });
 
   // ---- anexos: arte da ADM de vendas (PDF) → foto do teste → aprovação ----
   var AXF = 'and', AXMSG = {}, AXNO = {};
   var FV = function(){ return firebase.firestore.FieldValue; };
   function axSt(a){ return a.st === 'ok' ? ['ok', 'Aprovada'] : a.st === 'no' ? ['no', 'Não aprovada'] : a.st === 'teste' ? ['ag', 'Aguardando aprovação'] : ['ar', 'Aguardando foto do teste']; }
-  function axCount(){ var n = AX.filter(function(a){ return a.st === 'arte' || a.st === 'teste'; }).length, e = $('ax-n'); e.hidden = !n; e.textContent = n; e.title = n + ' anexo(s) em andamento'; }
-  function axMsg(id, t, c){ AXMSG[id] = { t: t, c: c || '' }; var m = document.querySelector('[data-axm="' + id + '"]'); if (m) { m.className = 'pp-msg ' + (c || ''); m.textContent = t; } }
+  function axCount(){
+    var n = AX.filter(function(a){ return a.st === 'arte' || a.st === 'teste'; }).length, e = $('ax-n'); e.hidden = !n; e.textContent = n; e.title = n + ' anexo(s) em andamento';
+    var pend = AX.filter(function(a){ return a.st === 'teste'; }).sort(function(a, b){ return (b.quando || 0) - (a.quando || 0); }), al = $('ax-al');
+    al.hidden = !pend.length; al.replaceChildren();
+    if (pend.length) {
+      var tx = mk('div'); tx.append(document.createTextNode('📎 '), mk('b', '', pend.length + (pend.length > 1 ? ' fotos do teste aguardando aprovação: ' : ' foto do teste aguardando aprovação: ')), document.createTextNode(pend.slice(0, 4).map(function(a){ return a.cli + (a.ped ? ' (pedido ' + a.ped + ')' : ''); }).join(', ') + (pend.length > 4 ? '…' : '')));
+      var bv = mk('button', 'pp-btn', 'Ver e aprovar'); bv.type = 'button'; bv.onclick = function(){ AXF = 'and'; axAbrir(true); };
+      al.append(tx, bv);
+    }
+    // aviso na hora: foto do teste nova para aprovar
+    var novos = pend.filter(function(a){ return AXVISTO && !AXVISTO[a.id + '|' + (a.fotos || 0)] && a.por !== (user && user.email); });
+    if (AXVISTO) pend.forEach(function(a){ AXVISTO[a.id + '|' + (a.fotos || 0)] = 1; });
+    if (novos.length) toastAx('📎 Foto do teste de ' + novos.map(function(a){ return a.cli; }).join(', ') + ' chegou. Clique para aprovar.');
+  }
+  var AXVISTO = null;
+  function toastAx(t){ var o = document.querySelector('.ax-toast'); if (o) o.remove(); var x = mk('div', 'ax-toast', t); x.onclick = function(){ x.remove(); aba('per'); AXF = 'and'; axAbrir(true); }; document.body.appendChild(x); setTimeout(function(){ x.remove(); }, 12000); }
+  function outDe(){ if (!atual || $('pp-out').hidden) return; if (/^c:/.test(atual)) buscaCli(atual.slice(2)); else abrir(atual); }
+  function axMsg(id, t, c){ AXMSG[id] = { t: t, c: c || '' }; document.querySelectorAll('[data-axm="' + id + '"]').forEach(function(m){ m.className = 'pp-msg ' + (c || ''); m.textContent = t; }); }
   function seq(fs){ return fs.reduce(function(p, f){ return p.then(f); }, Promise.resolve()); }
   function lerArq(f){ return new Promise(function(ok, no){ if (!f) return ok(''); var r = new FileReader(); r.onload = function(){ ok(r.result); }; r.onerror = function(){ no(r.error); }; r.readAsDataURL(f); }); }
   function reduzir(f){
@@ -860,7 +890,7 @@
     if (a.arte && a.arte.partes) { var ba = mk('button', '', '📄 Abrir arte'); ba.type = 'button'; ba.title = a.arte.nome || ''; ba.onclick = function(){ axArte(a); }; bt.appendChild(ba); }
     else { var la = mk('label', '', '📄 Anexar arte (PDF)'), ia = mk('input'); ia.type = 'file'; ia.accept = '.pdf,application/pdf,image/*'; ia.onchange = function(){ axNovaArte(a, ia.files[0]); }; la.appendChild(ia); bt.appendChild(la); }
     if (a.st !== 'ok') { var lf = mk('label', a.fotos ? '' : 'pri', a.fotos ? '📷 Mais fotos' : '📷 Anexar foto do teste'), inf = mk('input'); inf.type = 'file'; inf.accept = 'image/*'; inf.multiple = true; inf.onchange = function(){ axFotos(a, inf.files); }; lf.appendChild(inf); bt.appendChild(lf); }
-    if (a.fotos > 0 && a.st !== 'ok') { var bo = mk('button', 'ok', '✓ Aprovar'), bn = mk('button', 'no', '✗ Não aprovar'); bo.type = bn.type = 'button'; bo.onclick = function(){ axDecidir(a, 'ok', ''); }; bn.onclick = function(){ AXNO[a.id] = 1; axDraw(true); var x = document.querySelector('[data-axo="' + a.id + '"]'); if (x) x.focus(); }; bt.append(bo, bn); }
+    if (a.fotos > 0 && a.st !== 'ok') { var bo = mk('button', 'ok', '✓ Aprovar'), bn = mk('button', 'no', '✗ Não aprovar'); bo.type = bn.type = 'button'; bo.onclick = function(){ axDecidir(a, 'ok', ''); }; bn.onclick = function(){ AXNO[a.id] = 1; axDraw(true); outDe(); var x = document.querySelector('[data-axo="' + a.id + '"]'); if (x) x.focus(); }; bt.append(bo, bn); }
     if (a.st === 'ok' && a.fotos > 0) { var dl = mk('a', '', '⬇ Baixar foto (para a pasta)'); dl.download = (a.cod ? a.cod + ' - PERSONALIZADO - ' : '') + a.cli + '.jpg'; dl.href = '#'; dl.onclick = function(ev){ if (dl.getAttribute('href') === '#') { ev.preventDefault(); axMsg(a.id, 'Carregando a foto…'); } }; pegaImg('ax_' + a.id + '_0').then(function(src){ if (src) { dl.href = src; if (AXMSG[a.id] && AXMSG[a.id].t === 'Carregando a foto…') axMsg(a.id, ''); } }); bt.appendChild(dl); }
     it.appendChild(bt);
     if (a.fotos > 0) {
@@ -871,7 +901,7 @@
     if (AXNO[a.id]) {
       var ta = mk('textarea'); ta.placeholder = 'Motivo de não aprovar (obrigatório)'; ta.dataset.axo = a.id;
       var bx = mk('div', 'ax-bt'), b1 = mk('button', 'no', 'Salvar como não aprovada'), b2 = mk('button', '', 'Cancelar'); b1.type = b2.type = 'button';
-      b1.onclick = function(){ axDecidir(a, 'no', ta.value); }; b2.onclick = function(){ delete AXNO[a.id]; axDraw(true); };
+      b1.onclick = function(){ axDecidir(a, 'no', ta.value); }; b2.onclick = function(){ delete AXNO[a.id]; axDraw(true); outDe(); };
       bx.append(b1, b2); it.append(ta, bx);
     }
     var m = mk('div', 'pp-msg ' + (AXMSG[a.id] ? AXMSG[a.id].c : '')); m.dataset.axm = a.id; m.textContent = AXMSG[a.id] ? AXMSG[a.id].t : ''; it.appendChild(m);
@@ -910,7 +940,7 @@
     entrou: function(base, u){
       db = base; user = u; erroApv = '';
       if (uL) uL(); if (uA) uA(); if (uX) uX();
-      uX = db.collection('anexos').onSnapshot(function(s){ AX = s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }); erroAx = ''; mix(); redesenha(); }, function(e){ console.error(e); erroAx = e && e.code === 'permission-denied' ? 'Falta liberar os anexos no Firebase (regras). Fale com o Harley.' : 'Não consegui carregar os anexos.'; axDraw(); });
+      uX = db.collection('anexos').onSnapshot(function(s){ var pri = AXVISTO === null; AX = s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }); erroAx = ''; mix(); if (pri) { AXVISTO = {}; AX.forEach(function(a){ if (a.st === 'teste') AXVISTO[a.id + '|' + (a.fotos || 0)] = 1; }); } redesenha(); }, function(e){ console.error(e); erroAx = e && e.code === 'permission-denied' ? 'Falta liberar os anexos no Firebase (regras). Fale com o Harley.' : 'Não consegui carregar os anexos.'; axDraw(); });
       uL = db.collection('logos').onSnapshot(function(s){ LOGOS = s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }); mix(); redesenha(); }, function(e){ console.error(e); });
       uA = db.collection('aprov').onSnapshot(function(s){
         APV = {}; s.docs.forEach(function(d){ var x = d.data(); (APV[x.ped] = APV[x.ped] || []).push(x); });
