@@ -9,6 +9,7 @@
 <style>
 html,body{margin:0;background:#0b0b0f;}
 #dash-root{--font-anthropic-sans:'Inter',"Segoe UI",Arial,sans-serif;--cds-dur-slow:.2s;--cds-ease-out:ease-out;min-height:100vh}
+.mg-outro{margin:0 20px 10px;padding:10px 12px;border-radius:10px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.45);color:#fde68a;font-size:13px;font-weight:600}.mg-outro[hidden]{display:none}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <!--DADOS-->
@@ -864,7 +865,7 @@ html,body{margin:0;background:#0b0b0f;}
               </div>
             </div>
           </div>
-          <div class="mg-mf"><div class="mg-msg" id="mg-msg"></div><div class="wd-search"><button type="button" class="mg-btn" id="mg-cancel">Cancelar</button><button type="button" class="mg-btn" id="mg-min">Minimizar</button><button type="button" class="mg-btn pri" id="mg-save" hidden>Salvar lançamento</button></div></div>
+          <div id="mg-outro" class="mg-outro" hidden></div><div class="mg-mf"><div class="mg-msg" id="mg-msg"></div><div class="wd-search"><button type="button" class="mg-btn" id="mg-cancel">Cancelar</button><button type="button" class="mg-btn" id="mg-min">Minimizar</button><button type="button" class="mg-btn pri" id="mg-save" hidden>Salvar lançamento</button></div></div>
         </div>
       </div>
       <datalist id="mg-dl"></datalist><datalist id="mg-nomes"></datalist><datalist id="mg-clis"></datalist>
@@ -2482,11 +2483,15 @@ html,body{margin:0;background:#0b0b0f;}
     if (!FB.and) return;
     const li = $('mg-linha').value, op = $('mg-op').value.trim(), dt = $('mg-data').value || hoje();
     if (!li || !op || $('mg-fim').value || dt !== hoje()) return;
+    if (deOutro(li)) return;
     const cod = $('mg-cod').value.trim(), o = S.cods.get(cod);
     FB.and.doc('L' + li).set({ data: dt, linha: li, op, cod, desc: o ? o.desc : '', qtd: Math.round(Number($('mg-qtd').value)) || 0, takt: Number($('mg-takt').value) || 0, ini: $('mg-ini').value || '',
       par: S.parOn ? { mot: S.parOn.mot, t: S.parOn.t } : null, parMin: parMin(), ali: $('mg-ali').value || '', int: $('mg-int').value || '', emb: $('mg-emb').value || '', ped: $('mg-ped').value.trim(), cli: S.personal ? $('mg-cli').value.trim() : '', pers: !!S.personal, por: FB.email, ts: Date.now() }).catch((e) => console.error(e));
   }
-  function andDel(li, op) { if (!FB.and || !li) return; const cur = (window.WD_AND || []).find((x) => x._id === 'L' + li); if (cur && (!op || cur.op === op)) FB.and.doc('L' + li).delete().catch((e) => console.error(e)); }
+  function andDel(li, op) { if (!FB.and || !li) return; const cur = (window.WD_AND || []).find((x) => x._id === 'L' + li); if (cur && (!op || cur.op === op) && !deOutro(li)) FB.and.doc('L' + li).delete().catch((e) => console.error(e)); }
+  // a linha está em produção lançada por outra pessoa (outro aparelho): aqui só olha, não mexe no "Em produção"
+  function deOutro(li) { if (!li || DR.has(li)) return false; const cur = (window.WD_AND || []).find((x) => x._id === 'L' + li && x.data === hoje()); return !!(cur && String(cur.por || '').toLowerCase() !== FB.email); }
+  function avisoOutro() { const li = $('mg-linha').value, w = $('mg-outro'); if (!w) return; const cur = deOutro(li) ? (window.WD_AND || []).find((x) => x._id === 'L' + li) : null; w.hidden = !cur; if (cur) w.textContent = 'A Linha ' + pad(li) + ' está em produção (OP ' + cur.op + ', lançada por ' + nomeBonito(String(cur.por || '').split('@')[0].replace(/[._-]+/g, ' ')) + '). Você está só consultando: Cancelar ou Sair não tiram a linha do "Em produção".'; }
   // pedido e valor da OP em produção (pedido do formulário ou da planilha de produção; valor do PCP)
   let ipRef = null; const IP = { ped: new Map(), pap: new Map(), vpc: new Map(), vcod: new Map(), vop: new Map(), vpp: new Map(), pers: new Set(), pcod: new Set(), vped: new Map(), cped: new Map() };
   function nomeLogoP(desc){
@@ -2702,7 +2707,7 @@ html,body{margin:0;background:#0b0b0f;}
     fromSheet = false; S.par = []; S.parOn = null; drawPar();
     F.forEach((id) => { $(id).value = ''; $(id).classList.remove('bad'); });
     $('mg-linha').value = ''; $('mg-linha').classList.remove('bad'); $('mg-sem').value = '0'; $('mg-data').value = hoje();
-    setP(false); fillOps(); $('mg-msg').textContent = ''; $('mg-msg').style.color = ''; canSave(); syncNames(); $('mg-ov').hidden = false; setTimeout(() => $('mg-linha').focus(), 30);
+    setP(false); fillOps(); avisoOutro(); $('mg-msg').textContent = ''; $('mg-msg').style.color = ''; canSave(); syncNames(); $('mg-ov').hidden = false; setTimeout(() => $('mg-linha').focus(), 30);
   }
   const close = () => { $('mg-ov').hidden = true; LS.set('wd-form', null); $('card-producao').focus(); };
   function save() {
@@ -2822,7 +2827,7 @@ html,body{margin:0;background:#0b0b0f;}
     } else LS.set('wd-form', null);
   })(0); $('mg-fop').addEventListener('input', list);
   $('mg-cod').addEventListener('input', onCode);
-  $('mg-linha').addEventListener('change', fillOps); ['mg-linha', 'mg-op', 'mg-opsel', 'mg-data'].forEach((id) => $(id).addEventListener('change', () => setTimeout(parSync, 0))); $('mg-data').addEventListener('change', () => { if ($('mg-data').validity.valid && $('mg-data').value) fillOps(); });
+  $('mg-linha').addEventListener('change', fillOps); $('mg-linha').addEventListener('change', avisoOutro); ['mg-linha', 'mg-op', 'mg-opsel', 'mg-data'].forEach((id) => $(id).addEventListener('change', () => setTimeout(parSync, 0))); $('mg-data').addEventListener('change', () => { if ($('mg-data').validity.valid && $('mg-data').value) fillOps(); });
   $('mg-opsel').addEventListener('change', () => { const v = $('mg-opsel').value; pickOp(v === '' ? null : S.ops[Number(v)]); });
   ['mg-qtd', 'mg-takt', 'mg-ini', 'mg-fim'].forEach((id) => $(id).addEventListener('input', () => { calc(); canSave(); }));
   $('mg-sim').addEventListener('click', () => setP(true)); $('mg-nao').addEventListener('click', () => setP(false));
