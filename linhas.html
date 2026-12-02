@@ -206,6 +206,10 @@
 .ax-it .tr { display: flex; align-items: center; gap: 6px; flex: none; }
 .ax-x { font: inherit; font-size: 13px; line-height: 1; width: 26px; height: 26px; border-radius: 7px; border: 1px solid #2a2a33; background: #1b1b22; color: #8f94a3; cursor: pointer; }
 .ax-x:hover { color: #f87171; border-color: #f87171; }
+
+.ax-nota { background: rgba(251,191,36,.10); border: 1px solid rgba(251,191,36,.40); color: #fde68a; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-weight: 600; }
+.ax-arqs button { font-weight: 600; }
+.ax-novo .ax-ob { grid-column: 1 / -1; }
 </style>
 </head>
 <body>
@@ -823,23 +827,32 @@
     }); });
   }
   function dataBlob(du){ var i = du.indexOf(','), mt = (du.slice(5, i).split(';')[0]) || 'application/octet-stream', bin = atob(du.slice(i + 1)), a = new Uint8Array(bin.length); for (var k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k); return new Blob([a], { type: mt }); }
-  function gravaArte(id, f){
+  var NOTA0 = 'Pode fazer o teste na peça do cliente.';
+  function artesDe(a){ return (a.arte && a.arte.partes ? [Object.assign({ velho: 1 }, a.arte)] : []).concat(a.artes || []); }
+  function gravaArtes(id, files, k0){
+    var fs = [].slice.call(files || []).slice(0, 6), out = [];
+    if (fs.some(function(f){ return f.size > 15 * 1024 * 1024; })) return Promise.reject(new Error('grande'));
+    return seq(fs.map(function(f, i){ return function(){ return gravaArte(id, f, k0 + i).then(function(r){ out.push(r); }); }; })).then(function(){ return out; });
+  }
+  function gravaArte(id, f, k){
     if (!f) return Promise.resolve(null);
+    var pre = k == null ? id + '_a' : id + '_a' + k + '_';
     if (f.size > 15 * 1024 * 1024) return Promise.reject(new Error('grande'));
     return lerArq(f).then(function(du){
       var partes = []; for (var i = 0; i < du.length; i += 700000) partes.push(du.slice(i, i + 700000));
-      return seq(partes.map(function(x, i){ return function(){ return db.collection('anexoarq').doc(id + '_a' + i).set({ d: x, i: i }); }; }))
-        .then(function(){ return { nome: f.name.slice(0, 150), tipo: f.type || '', partes: partes.length, tam: f.size }; });
+      return seq(partes.map(function(x, i){ return function(){ return db.collection('anexoarq').doc(pre + i).set({ d: x, i: i }); }; }))
+        .then(function(){ var r = { nome: f.name.slice(0, 150), tipo: f.type || '', partes: partes.length, tam: f.size }; if (k != null) r.k = k; return r; });
     });
   }
-  function axArte(a){
-    var w = window.open('', '_blank'); if (w) { try { w.document.title = 'Arte ' + a.cli; w.document.body.style.cssText = 'font-family:sans-serif;background:#111;color:#ddd'; w.document.body.textContent = 'Abrindo a arte…'; } catch (e) {} }
-    var ps = []; for (var i = 0; i < (a.arte.partes || 0); i++) ps.push(db.collection('anexoarq').doc(a.id + '_a' + i).get());
+  function axArte(a, ar){
+    ar = ar || artesDe(a)[0]; var pre = ar.velho || ar.k == null ? a.id + '_a' : a.id + '_a' + ar.k + '_';
+    var w = window.open('', '_blank'); if (w) { try { w.document.title = (ar.nome || 'Arte') + ' · ' + a.cli; w.document.body.style.cssText = 'font-family:sans-serif;background:#111;color:#ddd'; w.document.body.textContent = 'Abrindo a arte…'; } catch (e) {} }
+    var ps = []; for (var i = 0; i < (ar.partes || 0); i++) ps.push(db.collection('anexoarq').doc(pre + i).get());
     axMsg(a.id, 'Abrindo a arte…');
     Promise.all(ps).then(function(ds){
       var du = ds.map(function(d){ return d.exists ? d.data().d : ''; }).join(''); if (!du) throw new Error('vazio');
       var url = URL.createObjectURL(dataBlob(du)); axMsg(a.id, '');
-      if (w && !w.closed) w.location.href = url; else { var l = mk('a'); l.href = url; l.download = a.arte.nome || 'arte'; document.body.appendChild(l); l.click(); l.remove(); }
+      if (w && !w.closed) w.location.href = url; else { var l = mk('a'); l.href = url; l.download = ar.nome || 'arte'; document.body.appendChild(l); l.click(); l.remove(); }
     }).catch(function(e){ console.error(e); if (w) w.close(); axMsg(a.id, 'Não consegui abrir a arte. Tente de novo.', 'erro'); });
   }
   function axFotos(a, files){
@@ -851,10 +864,11 @@
       .then(function(){ axMsg(a.id, 'Foto anexada! Agora é só aprovar.', 'ok'); })
       .catch(function(e){ console.error(e); axMsg(a.id, e && e.code === 'permission-denied' ? 'Falta liberar os anexos no Firebase. Fale com o Harley.' : 'Não enviou a foto. Tente de novo.', 'erro'); });
   }
-  function axNovaArte(a, f){
-    if (!f) return; axMsg(a.id, 'Enviando a arte…');
-    gravaArte(a.id, f).then(function(arte){ var q = Date.now(); return db.collection('anexos').doc(a.id).update({ arte: arte, hist: FV().arrayUnion({ q: q, por: user.email, t: 'Arte anexada: ' + arte.nome }) }); })
-      .then(function(){ axMsg(a.id, 'Arte anexada!', 'ok'); })
+  function axNovaArte(a, files, nota){
+    files = [].slice.call(files || []); if (!files.length) return Promise.resolve(); axMsg(a.id, 'Enviando ' + (files.length > 1 ? files.length + ' arquivos…' : 'o arquivo…'));
+    var k0 = Date.now() % 1e9;
+    return gravaArtes(a.id, files, k0).then(function(lst){ var q = Date.now(), up = { artes: FV().arrayUnion.apply(null, lst), hist: FV().arrayUnion({ q: q, por: user.email, t: 'Arquivo da ADM anexado: ' + lst.map(function(x){ return x.nome; }).join(', ') }) }; if (nota && nota !== a.nota) up.nota = (a.nota ? a.nota + ' · ' : '') + nota; return db.collection('anexos').doc(a.id).update(up); })
+      .then(function(){ axMsg(a.id, files.length > 1 ? 'Arquivos anexados!' : 'Arquivo anexado!', 'ok'); })
       .catch(function(e){ console.error(e); axMsg(a.id, e && e.message === 'grande' ? 'Arquivo muito grande (máximo 15 MB).' : 'Não enviou a arte. Tente de novo.', 'erro'); });
   }
   function axDecidir(a, st, obs){
@@ -876,21 +890,34 @@
     db.collection('anexos').doc(a.id).update({ st: 'x', stAntes: a.st, fechPor: user.email, fechEm: q, hist: FV().arrayUnion({ q: q, por: user.email, t: 'Anexo fechado' }) })
       .then(function(){ axMsg(a.id, ''); }).catch(function(e){ console.error(e); axMsg(a.id, 'Não consegui fechar. Tente de novo.', 'erro'); });
   }
-  function axCriar(p, cli, f, msg, btn){
+  function axNota(a){
+    var t = prompt('Observação para a produção (aparece no cartão do anexo):', a.nota || NOTA0); if (t == null) return;
+    t = t.trim().slice(0, 500); var q = Date.now();
+    db.collection('anexos').doc(a.id).update({ nota: t, hist: FV().arrayUnion({ q: q, por: user.email, t: t ? 'Observação: "' + t + '"' : 'Observação apagada' }) }).catch(function(e){ console.error(e); axMsg(a.id, 'Não salvou a observação. Tente de novo.', 'erro'); });
+  }
+  function axCriar(p, cli, files, msg, btn, nota){
     cli = String(cli || '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 120); p = String(p || '').replace(/\D/g, '');
     if (!cli) { msg.className = 'pp-msg erro'; msg.textContent = 'Escreva o nome do cliente (logo).'; return; }
-    if (!f) { msg.className = 'pp-msg erro'; msg.textContent = 'Escolha o PDF da arte que a ADM de vendas mandou.'; return; }
+    files = [].slice.call(files || []); nota = String(nota || '').trim().slice(0, 500);
+    if (!files.length) { msg.className = 'pp-msg erro'; msg.textContent = 'Escolha o PDF ou a imagem que a ADM de vendas mandou.'; return; }
+    var kc = lgT(cli).join(''), ja = AX.filter(function(a){ return a.st !== 'ok' && a.st !== 'x' && ((p && a.ped === p) || lgT(a.cli).join('') === kc); }).sort(function(a, b){ return (b.quando || 0) - (a.quando || 0); })[0];
+    var limpa = function(t){ msg.className = 'pp-msg ok'; msg.textContent = t; ['ax-p', 'ax-c', 'ax-a'].forEach(function(i){ var e = $(i); if (e) e.value = ''; }); var en = $('ax-o'); if (en) en.value = NOTA0; btn.disabled = false; if (document.activeElement) document.activeElement.blur(); AXF = 'and'; axDraw(); };
+    if (ja && confirm('Já existe um anexo em andamento para ' + ja.cli + (ja.ped ? ' (pedido ' + ja.ped + ')' : '') + '.\n\nOK = juntar os arquivos nesse anexo\nCancelar = criar um anexo novo')) {
+      btn.disabled = true; msg.className = 'pp-msg'; msg.textContent = 'Juntando no anexo que já existe…';
+      axNovaArte(ja, files, nota).then(function(){ limpa('Arquivos juntados no anexo de ' + ja.cli + '.'); }).catch(function(){ btn.disabled = false; msg.className = 'pp-msg erro'; msg.textContent = 'Não salvou. Tente de novo.'; });
+      return;
+    }
     var ref = db.collection('anexos').doc(), L = PED[p] || [], q = Date.now();
-    btn.disabled = true; msg.className = 'pp-msg'; msg.textContent = f ? 'Enviando a arte…' : 'Salvando…';
-    gravaArte(ref.id, f).then(function(arte){
-      var d = { ped: p, cli: cli, cod: L[0] ? String(L[0].cod_pa || '') : '', st: 'arte', fotos: 0, por: user.email, quando: q, ts: FV().serverTimestamp(), hist: [{ q: q, por: user.email, t: 'Anexo criado' + (arte ? ' com a arte ' + arte.nome : '') }] };
-      if (arte) d.arte = arte;
+    btn.disabled = true; msg.className = 'pp-msg'; msg.textContent = files.length > 1 ? 'Enviando ' + files.length + ' arquivos…' : 'Enviando o arquivo…';
+    gravaArtes(ref.id, files, 0).then(function(lst){
+      var d = { ped: p, cli: cli, cod: L[0] ? String(L[0].cod_pa || '') : '', st: 'arte', fotos: 0, por: user.email, quando: q, ts: FV().serverTimestamp(), hist: [{ q: q, por: user.email, t: 'Anexo criado com ' + lst.map(function(x){ return x.nome; }).join(', ') }], artes: lst };
+      if (nota) d.nota = nota;
       return ref.set(d);
     }).then(function(){
-      msg.className = 'pp-msg ok'; msg.textContent = 'Anexo criado! Quando tiver a foto do teste, anexe no cartão dele.';
-      ['ax-p', 'ax-c', 'ax-a'].forEach(function(i){ var e = $(i); if (e) e.value = ''; }); btn.disabled = false; if (document.activeElement) document.activeElement.blur(); AXF = 'and'; axDraw();
+      limpa('Anexo criado! Quando tiver a foto do teste, anexe no cartão dele.');
     }).catch(function(e){ console.error(e); btn.disabled = false; msg.className = 'pp-msg erro'; msg.textContent = e && e.message === 'grande' ? 'Arquivo muito grande (máximo 15 MB).' : e && e.code === 'permission-denied' ? 'Falta liberar os anexos no Firebase. Fale com o Harley.' : 'Não salvou. Tente de novo.'; });
   }
+  function curtoNome(n){ n = String(n || 'arquivo'); return n.length > 26 ? n.slice(0, 16) + '…' + n.slice(-8) : n; }
   function axItem(a){
     var s = axSt(a), it = mk('div', 'ax-it'), t = mk('div', 't'), tr = mk('div', 'tr'); tr.appendChild(mk('span', 'pp-pill ' + s[0], s[1]));
     if (a.st !== 'x') { var bx0 = mk('button', 'ax-x', '✕'); bx0.type = 'button'; bx0.title = 'Fechar este anexo'; bx0.setAttribute('aria-label', 'Fechar este anexo'); bx0.onclick = function(){ axFechar(a); }; tr.appendChild(bx0); }
@@ -900,12 +927,14 @@
     sub.appendChild(document.createTextNode((a.cod ? 'cód. ' + a.cod + ' · ' : '') + 'criado por ' + quem(a.por) + (a.quando ? ' em ' + quando(a.quando) : '')));
     it.appendChild(sub);
     var bt = mk('div', 'ax-bt');
-    if (a.arte && a.arte.partes) { var ba = mk('button', '', '📄 Abrir arte'); ba.type = 'button'; ba.title = a.arte.nome || ''; ba.onclick = function(){ axArte(a); }; bt.appendChild(ba); }
-    else { var la = mk('label', '', '📄 Anexar arte (PDF)'), ia = mk('input'); ia.type = 'file'; ia.accept = '.pdf,application/pdf,image/*'; ia.onchange = function(){ axNovaArte(a, ia.files[0]); }; la.appendChild(ia); bt.appendChild(la); }
+    var arts = artesDe(a);
+    if (arts.length) { var bA = mk('div', 'ax-bt ax-arqs'); arts.forEach(function(ar){ var ba = mk('button', '', (/pdf/i.test(ar.tipo || ar.nome) ? '📄 ' : '🖼 ') + curtoNome(ar.nome)); ba.type = 'button'; ba.title = 'Abrir ' + (ar.nome || 'arquivo'); ba.onclick = function(){ axArte(a, ar); }; bA.appendChild(ba); }); it.appendChild(bA); }
+    if (a.nota) it.appendChild(mk('div', 'ax-nota', '📝 ' + a.nota));
+    if (a.st !== 'ok' && a.st !== 'x') { var la = mk('label', '', arts.length ? '➕ Mais arquivos da ADM' : '📄 Anexar arquivo da ADM'), ia = mk('input'); ia.type = 'file'; ia.accept = '.pdf,application/pdf,image/*'; ia.multiple = true; ia.onchange = function(){ axNovaArte(a, ia.files); }; la.appendChild(ia); bt.appendChild(la); }
     if (a.st !== 'ok') { var lf = mk('label', a.fotos ? '' : 'pri', a.fotos ? '📷 Mais fotos' : '📷 Anexar foto do teste'), inf = mk('input'); inf.type = 'file'; inf.accept = 'image/*'; inf.multiple = true; inf.onchange = function(){ axFotos(a, inf.files); }; lf.appendChild(inf); bt.appendChild(lf); }
     if (a.fotos > 0 && a.st !== 'ok') { var bo = mk('button', 'ok', '✓ Aprovar'), bn = mk('button', 'no', '✗ Não aprovar'); bo.type = bn.type = 'button'; bo.onclick = function(){ axDecidir(a, 'ok', ''); }; bn.onclick = function(){ AXNO[a.id] = 1; axDraw(true); outDe(); var x = document.querySelector('[data-axo="' + a.id + '"]'); if (x) x.focus(); }; bt.append(bo, bn); }
     if (a.st === 'ok' && a.fotos > 0) { var dl = mk('a', '', '⬇ Baixar foto (para a pasta)'); dl.download = (a.cod ? a.cod + ' - PERSONALIZADO - ' : '') + a.cli + '.jpg'; dl.href = '#'; dl.onclick = function(ev){ if (dl.getAttribute('href') === '#') { ev.preventDefault(); axMsg(a.id, 'Carregando a foto…'); } }; pegaImg('ax_' + a.id + '_0').then(function(src){ if (src) { dl.href = src; if (AXMSG[a.id] && AXMSG[a.id].t === 'Carregando a foto…') axMsg(a.id, ''); } }); bt.appendChild(dl); }
-    if (a.st !== 'x') it.appendChild(bt);
+    if (a.st !== 'x') { var bnt = mk('button', '', '📝 Observação'); bnt.type = 'button'; bnt.onclick = function(){ axNota(a); }; bt.appendChild(bnt); it.appendChild(bt); }
     if (a.fotos > 0) {
       var fs = mk('div', 'ax-fs');
       for (var i = 0; i < Math.min(a.fotos, 8); i++) (function(id){ var b = mk('button'); b.type = 'button'; b.title = 'Ampliar'; pegaImg(id).then(function(src){ if (src) { var im = mk('img'); im.src = src; im.alt = 'Foto do teste'; b.appendChild(im); b.onclick = function(){ zoom(src); }; } }); fs.appendChild(b); })('ax_' + a.id + '_' + i);
@@ -925,22 +954,23 @@
   function axDraw(forca){
     axCount(); var pn = $('ax-pane'); if (!pn || pn.hidden) return;
     var a0 = document.activeElement; if (!forca && a0 && pn.contains(a0) && /^(TEXTAREA|INPUT)$/.test(a0.tagName) && a0.type !== 'file') return;
-    var guard = { p: ($('ax-p') || {}).value || '', c: ($('ax-c') || {}).value || '' };
+    var guard = { p: ($('ax-p') || {}).value || '', c: ($('ax-c') || {}).value || '', o: $('ax-o') ? $('ax-o').value : NOTA0 };
     pn.replaceChildren();
     var hd = mk('div', 'hd'), fsel = mk('select'); fsel.setAttribute('aria-label', 'Quais anexos');
     [['and', 'Em andamento'], ['ok', 'Aprovados'], ['', 'Todos']].forEach(function(o){ var op = mk('option', '', o[1]); op.value = o[0]; fsel.appendChild(op); }); fsel.value = AXF; fsel.onchange = function(){ AXF = fsel.value; axDraw(true); };
     hd.append(mk('h2', '', 'Anexos de logo'), fsel); pn.appendChild(hd);
-    pn.appendChild(mk('div', 'lv-sub', '1) Chegou a arte da ADM de vendas: crie o anexo com o pedido, o cliente e o PDF.  2) Fez o teste: anexe a foto no cartão do anexo.  3) Aprovou: a foto já aparece na busca pelo pedido e pelo cliente. Guarde também a foto na pasta do SharePoint (botão Baixar foto).'));
+    pn.appendChild(mk('div', 'lv-sub', '1) Chegou a arte da ADM de vendas: crie o anexo com o pedido, o cliente e o PDF (pode marcar o PDF e a imagem juntos).  2) Fez o teste: anexe a foto no cartão do anexo.  3) Aprovou: a foto já aparece na busca pelo pedido e pelo cliente. Guarde também a foto na pasta do SharePoint (botão Baixar foto).'));
     if (erroAx) pn.appendChild(mk('div', 'pp-msg erro', erroAx));
     var f = mk('form', 'ax-novo'); f.onsubmit = function(){ return false; };
     var l1 = mk('label', '', 'Nº do pedido'), ip = mk('input'); ip.id = 'ax-p'; ip.inputMode = 'numeric'; ip.autocomplete = 'off'; ip.placeholder = 'Opcional'; ip.value = guard.p; l1.appendChild(ip);
     var l2 = mk('label', '', 'Cliente (logo)'), ic = mk('input'); ic.id = 'ax-c'; ic.autocomplete = 'off'; ic.placeholder = 'Ex.: SIM DIGITAL'; ic.setAttribute('list', 'pp-cl'); ic.value = guard.c; l2.appendChild(ic);
-    var l3 = mk('label', '', 'Arte da ADM de vendas (PDF ou imagem)'), ia = mk('input'); ia.id = 'ax-a'; ia.type = 'file'; ia.accept = '.pdf,application/pdf,image/*'; l3.appendChild(ia);
+    var l3 = mk('label', '', 'Arquivos da ADM de vendas (PDF e/ou imagem — pode marcar vários)'), ia = mk('input'); ia.id = 'ax-a'; ia.type = 'file'; ia.multiple = true; ia.accept = '.pdf,application/pdf,image/*'; l3.appendChild(ia);
     var sb = mk('button', 'pp-btn pri', 'Criar anexo'); sb.type = 'button';
     var ms = mk('div', 'pp-msg'); ms.style.gridColumn = '1 / -1';
     ip.addEventListener('change', function(){ var p = ip.value.replace(/\D/g, ''); ip.value = p; if (PED[p]) { var n = logoDo(p); if (n) ic.value = n; ms.className = 'pp-msg'; ms.textContent = 'Pedido ' + p + ' · código ' + PED[p][0].cod_pa + (n ? ' · logo ' + n : ''); } else if (p) { ms.className = 'pp-msg'; ms.textContent = 'Pedido ' + p + ' ainda não está no PCP. Pode criar mesmo assim.'; } });
-    sb.addEventListener('click', function(){ axCriar(ip.value, ic.value, ia.files[0], ms, sb); });
-    f.append(l1, l2, l3, sb, ms); pn.appendChild(f);
+    var l4 = mk('label', 'ax-ob', 'Observação para a produção'), io = mk('input'); io.id = 'ax-o'; io.autocomplete = 'off'; io.value = guard.o; io.maxLength = 500; l4.appendChild(io);
+    sb.addEventListener('click', function(){ axCriar(ip.value, ic.value, ia.files, ms, sb, io.value); });
+    f.append(l1, l2, l3, sb, l4, ms); pn.appendChild(f);
     var L = AX.filter(function(a){ return AXF === 'and' ? a.st !== 'ok' && a.st !== 'x' : AXF === 'ok' ? a.st === 'ok' : true; }).sort(function(a, b){ return (b.quando || 0) - (a.quando || 0); }).slice(0, 60);
     if (!L.length) { pn.appendChild(mk('div', 'pp-vazio', AXF === 'and' ? 'Nenhum anexo em andamento.' : 'Nenhum anexo.')); return; }
     var ls = mk('div', 'ax-lista'); L.forEach(function(a){ ls.appendChild(axItem(a)); }); pn.appendChild(ls);
