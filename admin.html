@@ -548,6 +548,7 @@ return { columns: ['id', 'grupo', 'modelo', 'cod_mp', 'cod_pa', 'qtd', 'status',
         if (velho.vendas) { D.vendas = velho.vendas; D.vendas_ger = velho.vendas_ger || ''; }
         if (velho.vend_logo) D.vend_logo = velho.vend_logo;
         if (velho.vend_cod) D.vend_cod = velho.vend_cod;
+        if (velho.avisos) D.avisos = velho.avisos; // link do Teams e e-mails dos avisos de logo
       });
     }).then(function(){
       if (!D.producao.length || !D.apont.length) throw new Error('vazio');

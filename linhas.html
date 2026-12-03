@@ -562,6 +562,7 @@
   }
   $('tb-lin').onclick = function(){ aba('lin'); };
   $('tb-per').onclick = function(){ aba('per'); };
+  var HASH0 = location.hash;
   if (/personaliz/i.test(location.hash)) aba('per');
 
   // ---- dados ----
@@ -694,7 +695,7 @@
       var dado = { ped: p, st: esc, obs: obs.value.trim().slice(0, 1000), por: user.email, quando: Date.now(), ts: firebase.firestore.FieldValue.serverTimestamp(), logo: logo, cod: String(L[0].cod_pa || '') };
       if (lg) { dado.foto = lg.id; dado.pasta = String(lg.pasta || '').slice(0, 300); }
       AVISO = { p: p, t: 'Salvo!', c: 'ok' };
-      db.collection('aprov').add(dado).then(function(){ avisar(p, 'Salvo!', 'ok'); })
+      db.collection('aprov').add(dado).then(function(){ avisar(p, 'Salvo!', 'ok'); avPedido(p, dado.st, logo, dado.obs); })
         .catch(function(e){ console.error(e); avisar(p, e && e.code === 'permission-denied' ? 'Falta liberar a aprovação no Firebase. Fale com o Harley.' : 'Não salvou. Tente de novo.', 'erro'); });
     };
     if (AVISO && AVISO.p === p) { msg.className = 'pp-msg ' + AVISO.c; msg.textContent = AVISO.t; }
@@ -861,14 +862,14 @@
     var n0 = a.fotos || 0; axMsg(a.id, 'Enviando ' + fs.length + (fs.length > 1 ? ' fotos…' : ' foto…'));
     seq(fs.map(function(f, i){ return function(){ return reduzir(f).then(function(img){ return db.collection('anexoarq').doc(a.id + '_' + (n0 + i)).set({ img: img }); }); }; }))
       .then(function(){ var q = Date.now(); return db.collection('anexos').doc(a.id).update({ fotos: n0 + fs.length, st: 'teste', hist: FV().arrayUnion({ q: q, por: user.email, t: fs.length + (fs.length > 1 ? ' fotos' : ' foto') + ' do teste' }) }); })
-      .then(function(){ axMsg(a.id, 'Foto anexada! Agora é só aprovar.', 'ok'); })
+      .then(function(){ axMsg(a.id, 'Foto anexada! Agora é só aprovar.', 'ok'); avFoto(a, fs.length); })
       .catch(function(e){ console.error(e); axMsg(a.id, e && e.code === 'permission-denied' ? 'Falta liberar os anexos no Firebase. Fale com o Harley.' : 'Não enviou a foto. Tente de novo.', 'erro'); });
   }
   function axNovaArte(a, files, nota){
     files = [].slice.call(files || []); if (!files.length) return Promise.resolve(); axMsg(a.id, 'Enviando ' + (files.length > 1 ? files.length + ' arquivos…' : 'o arquivo…'));
     var k0 = Date.now() % 1e9;
     return gravaArtes(a.id, files, k0).then(function(lst){ var q = Date.now(), up = { artes: FV().arrayUnion.apply(null, lst), hist: FV().arrayUnion({ q: q, por: user.email, t: 'Arquivo da ADM anexado: ' + lst.map(function(x){ return x.nome; }).join(', ') }) }; if (nota && nota !== a.nota) up.nota = (a.nota ? a.nota + ' · ' : '') + nota; return db.collection('anexos').doc(a.id).update(up); })
-      .then(function(){ axMsg(a.id, files.length > 1 ? 'Arquivos anexados!' : 'Arquivo anexado!', 'ok'); })
+      .then(function(){ axMsg(a.id, files.length > 1 ? 'Arquivos anexados!' : 'Arquivo anexado!', 'ok'); avArte(a, files.map(function(f){ return f.name; }).join(', '), nota); })
       .catch(function(e){ console.error(e); axMsg(a.id, e && e.message === 'grande' ? 'Arquivo muito grande (máximo 15 MB).' : 'Não enviou a arte. Tente de novo.', 'erro'); });
   }
   function axDecidir(a, st, obs){
@@ -881,7 +882,7 @@
         if (!a.ped) return;
         return db.collection('aprov').add({ ped: a.ped, st: st, obs: obs || 'Aprovada pelo anexo (foto do teste)', por: user.email, quando: q, ts: FV().serverTimestamp(), logo: a.cli, cod: a.cod || '', foto: 'ax_' + a.id, pasta: a.cli });
       })
-      .then(function(){ axMsg(a.id, st === 'ok' ? 'Aprovada! A foto já aparece na busca pelo pedido e pelo cliente.' : 'Salvo como não aprovada.', 'ok'); })
+      .then(function(){ axMsg(a.id, st === 'ok' ? 'Aprovada! A foto já aparece na busca pelo pedido e pelo cliente.' : 'Salvo como não aprovada.', 'ok'); avResultado(a, st, obs); })
       .catch(function(e){ console.error(e); axMsg(a.id, e && e.code === 'permission-denied' ? 'Falta liberar no Firebase. Fale com o Harley.' : 'Não salvou. Tente de novo.', 'erro'); });
   }
   function axFechar(a){
@@ -914,6 +915,7 @@
       if (nota) d.nota = nota;
       return ref.set(d);
     }).then(function(){
+      avArte({ cli: cli, ped: p, cod: L[0] ? String(L[0].cod_pa || '') : '' }, files.map(function(f){ return f.name; }).join(', '), nota);
       limpa('Anexo criado! Quando tiver a foto do teste, anexe no cartão dele.');
     }).catch(function(e){ console.error(e); btn.disabled = false; msg.className = 'pp-msg erro'; msg.textContent = e && e.message === 'grande' ? 'Arquivo muito grande (máximo 15 MB).' : e && e.code === 'permission-denied' ? 'Falta liberar os anexos no Firebase. Fale com o Harley.' : 'Não salvou. Tente de novo.'; });
   }
@@ -961,6 +963,14 @@
     hd.append(mk('h2', '', 'Anexos de logo'), fsel); pn.appendChild(hd);
     pn.appendChild(mk('div', 'lv-sub', '1) Chegou a arte da ADM de vendas: crie o anexo com o pedido, o cliente e o PDF (pode marcar o PDF e a imagem juntos).  2) Fez o teste: anexe a foto no cartão do anexo.  3) Aprovou: a foto já aparece na busca pelo pedido e pelo cliente. Guarde também a foto na pasta do SharePoint (botão Baixar foto).'));
     if (erroAx) pn.appendChild(mk('div', 'pp-msg erro', erroAx));
+    if (user && [].concat(AVS().teste || []).indexOf(user.email) >= 0) {
+      var tb = mk('div', 'ax-bt'), bt0 = mk('button', '', '🔔 Testar aviso no Teams (manda só para mim)'), tm = mk('span', 'pp-msg'); bt0.type = 'button';
+      bt0.onclick = function(){ if (!AVS().url) { tm.className = 'pp-msg erro'; tm.textContent = 'O link do Teams ainda não está nos dados. Envie o zip de dados pelo Admin.'; return; } tm.className = 'pp-msg'; tm.textContent = 'Enviando…';
+        var A = AVS(); fetch(A.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ para: user.email, texto: '🔔 <b>Teste do painel WDC</b><br>Os avisos de logo estão funcionando.<br><a href="' + linkPer('anexos') + '">Abrir os anexos</a>' }) })
+          .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); tm.className = 'pp-msg ok'; tm.textContent = 'Enviado! Veja no Teams, no chat do "Workflows / Power Automate".'; })
+          .catch(function(e){ console.error(e); tm.className = 'pp-msg erro'; tm.textContent = 'Não saiu (' + e.message + '). Me mande um print desta mensagem.'; }); };
+      tb.append(bt0, tm); pn.appendChild(tb);
+    }
     var f = mk('form', 'ax-novo'); f.onsubmit = function(){ return false; };
     var l1 = mk('label', '', 'Nº do pedido'), ip = mk('input'); ip.id = 'ax-p'; ip.inputMode = 'numeric'; ip.autocomplete = 'off'; ip.placeholder = 'Opcional'; ip.value = guard.p; l1.appendChild(ip);
     var l2 = mk('label', '', 'Cliente (logo)'), ic = mk('input'); ic.id = 'ax-c'; ic.autocomplete = 'off'; ic.placeholder = 'Ex.: SIM DIGITAL'; ic.setAttribute('list', 'pp-cl'); ic.value = guard.c; l2.appendChild(ic);
@@ -978,12 +988,39 @@
   function axAbrir(abre){ var pn = $('ax-pane'); pn.hidden = !abre; $('ax-btn').setAttribute('aria-expanded', String(abre)); if (abre) { axDraw(true); pn.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
   $('ax-btn').addEventListener('click', function(){ axAbrir($('ax-pane').hidden); });
 
+  // ---- avisos no Teams (fluxo "Avisos de logo" no Power Automate; link e e-mails vêm do Admin, não do GitHub) ----
+  function AVS(){ return (D && D.avisos) || {}; }
+  function linkPer(extra){ return location.origin + location.pathname + '#personalizados' + (extra ? '&' + extra : ''); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function teams(quem, html){
+    var A = AVS(), url = A.url, para = [].concat(A[quem] || []).filter(Boolean);
+    if (!url || !para.length) return Promise.resolve(false);
+    return Promise.all(para.map(function(e){
+      return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ para: e, texto: html }) })
+        .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return true; })
+        .catch(function(err){ console.error('Aviso Teams não saiu', err); return false; });
+    })).then(function(r){ return r.every(Boolean); });
+  }
+  function axTxt(a){ return '<b>' + esc(a.cli) + '</b>' + (a.ped ? ' · pedido <b>' + esc(a.ped) + '</b>' : '') + (a.cod ? ' · cód. ' + esc(a.cod) : ''); }
+  function avArte(a, nomes, nota){ teams('producao', '📄 <b>Arte nova da ADM de vendas</b><br>' + axTxt(a) + '<br>Arquivo: ' + esc(nomes) + '<br>Enviado por ' + esc(quem(user && user.email)) + (nota ? '<br>📝 ' + esc(nota) : '') + '<br><a href="' + linkPer('anexos') + '">Abrir os anexos</a>'); }
+  function avFoto(a, n){ teams('aprovador', '📷 <b>Foto do teste pronta para aprovar</b><br>' + axTxt(a) + '<br>' + n + (n > 1 ? ' fotos anexadas' : ' foto anexada') + ' por ' + esc(quem(user && user.email)) + '<br><a href="' + linkPer('anexos') + '">Abrir e aprovar</a>'); }
+  function avResultado(a, st, obs){ teams('producao', (st === 'ok' ? '✅ <b>Logo aprovada</b> · pode seguir com a produção' : '❌ <b>Logo não aprovada</b>') + '<br>' + axTxt(a) + (obs ? '<br>Motivo/obs.: ' + esc(obs) : '') + '<br>Por ' + esc(quem(user && user.email)) + '<br><a href="' + linkPer(a.ped ? 'ped=' + a.ped : 'anexos') + '">Abrir</a>'); }
+  function avPedido(p, st, logo, obs){ teams('producao', (st === 'ok' ? '✅ <b>Pedido aprovado</b> · pode seguir com a produção' : '❌ <b>Pedido com logo não aprovada</b>') + '<br><b>' + esc(logo || '—') + '</b> · pedido <b>' + esc(p) + '</b>' + (obs ? '<br>Obs.: ' + esc(obs) : '') + '<br>Por ' + esc(quem(user && user.email)) + '<br><a href="' + linkPer('ped=' + p) + '">Abrir o pedido</a>'); }
+  // abre direto pelo link da mensagem: #personalizados&ped=123 ou #personalizados&anexos
+  var HASHFEITO = false;
+  function pelaHash(){
+    if (HASHFEITO || !D || !db) return; HASHFEITO = true;
+    var h = HASH0, m = h.match(/ped=(\d+)/);
+    if (!/personaliz/i.test(h)) return;
+    if (m) { abrir(m[1]); window.scrollTo({ top: 0 }); } else if (/anexos/.test(h)) axAbrir(true);
+  }
+
   window.WDP = {
-    dados: function(d){ D = d; mix(); indexar(); redesenha(); },
+    dados: function(d){ D = d; mix(); indexar(); redesenha(); pelaHash(); },
     entrou: function(base, u){
       db = base; user = u; erroApv = '';
       if (uL) uL(); if (uA) uA(); if (uX) uX();
-      uX = db.collection('anexos').onSnapshot(function(s){ var pri = AXVISTO === null; AX = s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }); erroAx = ''; mix(); if (pri) { AXVISTO = {}; AX.forEach(function(a){ if (a.st === 'teste') AXVISTO[a.id + '|' + (a.fotos || 0)] = 1; }); } redesenha(); }, function(e){ console.error(e); erroAx = e && e.code === 'permission-denied' ? 'Falta liberar os anexos no Firebase (regras). Fale com o Harley.' : 'Não consegui carregar os anexos.'; axDraw(); });
+      uX = db.collection('anexos').onSnapshot(function(s){ var pri = AXVISTO === null; AX = s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }); erroAx = ''; mix(); if (pri) setTimeout(pelaHash, 50); if (pri) { AXVISTO = {}; AX.forEach(function(a){ if (a.st === 'teste') AXVISTO[a.id + '|' + (a.fotos || 0)] = 1; }); } redesenha(); }, function(e){ console.error(e); erroAx = e && e.code === 'permission-denied' ? 'Falta liberar os anexos no Firebase (regras). Fale com o Harley.' : 'Não consegui carregar os anexos.'; axDraw(); });
       uL = db.collection('logos').onSnapshot(function(s){ LOGOS = s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }); mix(); redesenha(); }, function(e){ console.error(e); });
       uA = db.collection('aprov').onSnapshot(function(s){
         APV = {}; s.docs.forEach(function(d){ var x = d.data(); (APV[x.ped] = APV[x.ped] || []).push(x); });
