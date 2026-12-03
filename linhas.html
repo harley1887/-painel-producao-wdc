@@ -210,6 +210,7 @@
 .ax-nota { background: rgba(251,191,36,.10); border: 1px solid rgba(251,191,36,.40); color: #fde68a; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-weight: 600; }
 .ax-arqs button { font-weight: 600; }
 .ax-novo .ax-ob { grid-column: 1 / -1; }
+.pp-lk { font: inherit; font-size: 11.5px; color: #7cb4ff; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -570,13 +571,42 @@
     PED = {}; BL = {};
     (D && D.pcp || []).forEach(function(r){ var p = String(r.pedido || '').trim(); if (/^\d{4,}$/.test(p)) (PED[p] = PED[p] || []).push(r); });
     (D && D.vendas || []).forEach(function(v){ var p = String(v.ped || ''); if (p) (BL[p] = BL[p] || []).push(v); });
+    FUT = {}; FEI = {}; ULT = {}; PMEMO = {}; var h = hoje();
+    (D && D.apont || []).forEach(function(r){
+      var p = String(r.pedido || '').trim(); if (!/^\d{4,}$/.test(p)) return; var k = p + '|' + String(r.cod_pa || '').trim();
+      if (r.fim) { FEI[k] = 1; if (!ULT[p] || r.data > ULT[p]) ULT[p] = r.data; } else if (r.data >= h) FUT[k] = 1;
+    });
   }
-  function situ(p){ var h = APV[p]; return h && h.length ? h[h.length - 1].st : 'ag'; }
-  function logoDo(p){ var L = PED[p] || [], nome = ''; L.some(function(r){ nome = nomeLogo(r.modelo); return !!nome; }); return nome; }
+  // produtos do pedido que ainda vão ser produzidos (base: lançamentos futuros; senão a data de fim do PCP)
+  var FUT = {}, FEI = {}, ULT = {}, PMEMO = {};
+  function pendentes(p){
+    if (p in PMEMO) return PMEMO[p];
+    var h = hoje();
+    return (PMEMO[p] = (PED[p] || []).filter(function(r){
+      var k = p + '|' + String(r.cod_pa || '').trim();
+      if (FUT[k]) return true;
+      if (!r.inicio && !r.fim) return true;
+      if (FEI[k]) return false;
+      return !r.fim || r.fim >= h;
+    }));
+  }
+  function linhasDo(p){ var pe = pendentes(p); return pe.length ? pe : (PED[p] || []); }
+  // aprovações que valem para o que falta produzir (as do produto já feito em outro dia não contam)
+  function aprovs(p){
+    var h = APV[p] || [], pe = pendentes(p); if (!pe.length) return h;
+    var cods = pe.map(function(r){ return String(r.cod_pa || '').trim(); }), u = ULT[p] || '';
+    return h.filter(function(x){
+      var cs = [].concat(x.cods || [], x.cod ? [x.cod] : []).map(String), okc = !cs.length || cs.some(function(z){ return cods.indexOf(z) >= 0; });
+      var dq = x.quando ? (function(t){ var d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); })(x.quando) : '';
+      return okc && (!u || !dq || dq >= u);
+    });
+  }
+  function situ(p){ var h = aprovs(p); return h.length ? h[h.length - 1].st : 'ag'; }
+  function logoDo(p){ var L = linhasDo(p), nome = ''; L.some(function(r){ nome = nomeLogo(r.modelo); return !!nome; }); return nome; }
   var FMEMO = {};
   function fotoDo(p){ if (!(p in FMEMO)) FMEMO[p] = fotoDo0(p); return FMEMO[p]; }
   function fotoDo0(p){
-    var L = PED[p] || [], nome = logoDo(p), cods = [], axp = axDoPed(p);
+    var L = linhasDo(p), nome = logoDo(p), cods = [], axp = axDoPed(p);
     if (axp.length) return axp[0];
     L.forEach(function(r){ cods.push(r.cod_pa, r.cod_mp); });
     if (nome) return acharLogo(LG, cods, nome);
@@ -589,7 +619,7 @@
   var OMEMO = {}, ESCOLHA = {};
   function opcoesDo(p){
     if (p in OMEMO) return OMEMO[p];
-    var L = PED[p] || [], nome = logoDo(p), cods = [], r = [];
+    var L = linhasDo(p), nome = logoDo(p), cods = [], r = [];
     L.forEach(function(x){ cods.push(x.cod_pa, x.cod_mp); });
     if (nome) r = logosPossiveis(LG, cods, nome); else { var f = fotoDo(p); if (f) r = [f]; }
     var axp = axDoPed(p); if (axp.length) r = axp.concat(r.filter(function(o){ return axp.indexOf(o) < 0; }));
@@ -626,14 +656,20 @@
   // ---- abrir um pedido ----
   var AVISO = null;
   function avisar(p, t, c){ AVISO = { p: p, t: t, c: c }; if (atual !== p) return; var m = document.querySelector('#pp-out .pp-acoes .pp-msg'), b = document.querySelector('#pp-out .pp-acoes .pp-btn'); if (m) { m.className = 'pp-msg ' + c; m.textContent = t; } if (b) b.disabled = false; }
+  var VERTUDO = {};
   function abrir(p){
     p = String(p || '').replace(/\D/g, ''); if (p !== atual) AVISO = null; atual = p; $('pp-q').value = p; if (p) $('pp-qc').value = '';
     var out = $('pp-out'); out.replaceChildren(); out.hidden = !p; if (!p) return;
     var L = PED[p];
     if (!D) { out.appendChild(mk('div', 'pp-vazio', 'Carregando os pedidos…')); return; }
     if (!L) { out.appendChild(mk('div', 'pp-vazio', 'Pedido ' + p + ' não está na planilha de personalizados (PCP).')); return; }
+    var TODOS = L, PEN = pendentes(p), feitos = TODOS.length - PEN.length; if (PEN.length && !VERTUDO[p]) L = PEN;
     var logo = logoDo(p), b = BL[p] || [], b0 = b[0] || null, ops = opcoesDo(p), lg = ops[0] || null;
-    if (ops.length > 1) { var esc0 = ESCOLHA[p]; if (!esc0) { (APV[p] || []).forEach(function(h){ if (h.foto) esc0 = h.foto; }); } ops.forEach(function(o){ if (o.id === esc0) lg = o; }); }
+    // depois de aprovada: mostra só a foto que foi aprovada
+    var AV = aprovs(p), ult = AV[AV.length - 1], aprovada = null;
+    if (ult && ult.st === 'ok' && ult.foto) LG.some(function(x){ if (x.id === ult.foto) { aprovada = x; return true; } });
+    if (aprovada) { ops = [aprovada]; lg = aprovada; }
+    else if (ops.length > 1) { var esc0 = ESCOLHA[p]; if (!esc0) { AV.forEach(function(h){ if (h.foto) esc0 = h.foto; }); } ops.forEach(function(o){ if (o.id === esc0) lg = o; }); }
     var res = mk('div', 'pp-res'), esq = mk('div', 'pp-esq'), dir = mk('div', 'pp-dir');
     // foto
     var ft = mk('div', 'pp-foto');
@@ -678,6 +714,8 @@
     kvi('Pedido', p, 'kp'); kvi('Cliente', b0 && b0.cli ? b0.cli : logo || '—'); var vl = window.WDV ? window.WDV(p) : ''; kvi('Vendedor', b0 && b0.vend ? bonito(b0.vend) : vl ? bonito(vl) + (window.WDVL && window.WDVL(p) ? ' (pela logo)' : '') : '—');
     kvi('Quantidade', nf.format(qtd) + ' peças'); kvi('Valor', vb ? brl.format(vb) : vp ? brl.format(vp) : '—');
     var tw = mk('div', 'lv-tw'), tb = mk('table', 'lv-tb'), th = mk('thead'), tr0 = mk('tr');
+    if (feitos > 0 && PEN.length) { var nt = mk('div', 'pp-orig'), lk = mk('button', 'pp-lk', VERTUDO[p] ? 'mostrar só o que falta produzir' : 'ver também os já produzidos'); lk.type = 'button'; lk.onclick = function(){ VERTUDO[p] = !VERTUDO[p]; abrir(p); }; nt.append(document.createTextNode(VERTUDO[p] ? 'Mostrando todos os produtos do pedido · ' : feitos + (feitos > 1 ? ' produtos deste pedido já foram produzidos e não aparecem · ' : ' produto deste pedido já foi produzido e não aparece · ')), lk); dir.appendChild(nt); }
+    if (!PEN.length) dir.appendChild(mk('div', 'pp-orig', '✔ Pedido já produzido: todos os produtos já foram concluídos.'));
     ['Código PA', 'Código MP', 'Descrição', 'Qtd', 'Produção'].forEach(function(h, i){ tr0.appendChild(mk('th', i === 3 ? 'n' : '', h)); }); th.appendChild(tr0); tb.appendChild(th);
     var bd = mk('tbody'); L.forEach(function(r){ var tr = mk('tr'), ds = mk('td', 'ds', r.modelo); ds.title = r.modelo; tr.append(mk('td', '', r.cod_pa), mk('td', '', r.cod_mp || '—'), ds, mk('td', 'n', nf.format(r.qtd || 0)), mk('td', '', r.inicio ? br(r.inicio) + (r.fim && r.fim !== r.inicio ? ' a ' + br(r.fim) : '') : 'sem data')); bd.appendChild(tr); }); tb.appendChild(bd); tw.appendChild(tb);
     // aprovação
@@ -692,7 +730,7 @@
       if (!esc) { msg.className = 'pp-msg erro'; msg.textContent = 'Marque se a logo está aprovada ou não.'; return; }
       if (esc === 'no' && !obs.value.trim()) { obs.classList.add('bad'); msg.className = 'pp-msg erro'; msg.textContent = 'Escreva o motivo de não aprovar.'; obs.focus(); return; }
       obs.classList.remove('bad'); sv.disabled = true; msg.className = 'pp-msg'; msg.textContent = 'Salvando…';
-      var dado = { ped: p, st: esc, obs: obs.value.trim().slice(0, 1000), por: user.email, quando: Date.now(), ts: firebase.firestore.FieldValue.serverTimestamp(), logo: logo, cod: String(L[0].cod_pa || '') };
+      var dado = { ped: p, st: esc, obs: obs.value.trim().slice(0, 1000), por: user.email, quando: Date.now(), ts: firebase.firestore.FieldValue.serverTimestamp(), logo: logo, cod: String(L[0].cod_pa || ''), cods: L.map(function(r){ return String(r.cod_pa || ''); }).filter(function(x, i, a){ return x && a.indexOf(x) === i; }) };
       if (lg) { dado.foto = lg.id; dado.pasta = String(lg.pasta || '').slice(0, 300); }
       AVISO = { p: p, t: 'Salvo!', c: 'ok' };
       db.collection('aprov').add(dado).then(function(){ avisar(p, 'Salvo!', 'ok'); avPedido(p, dado.st, logo, dado.obs); })
@@ -701,7 +739,7 @@
     if (AVISO && AVISO.p === p) { msg.className = 'pp-msg ' + AVISO.c; msg.textContent = AVISO.t; }
     var ac = mk('div', 'pp-acoes'); ac.append(msg, sv);
     opc.append(bo, bn); ap.append(tit, opc, obs, ac);
-    var h = APV[p] || [];
+    var h = AV;
     if (h.length) { var hi = mk('div', 'pp-hist'); h.slice().reverse().forEach(function(x){ var d = mk('div'); d.append(mk('b', x.st, x.st === 'ok' ? 'Aprovada' : 'Não aprovada'), document.createTextNode(' · ' + (x.quando ? quando(x.quando) : '') + ' · por ' + quem(x.por) + (ops.length > 1 && x.pasta ? ' · logo: ' + curta(x.pasta) : '') + (x.obs ? ' · "' + x.obs + '"' : ''))); hi.appendChild(d); }); ap.appendChild(hi); }
     if (erroApv) ap.appendChild(mk('div', 'pp-msg erro', erroApv));
     dir.append(kv, tw, ap); res.append(esq, dir); out.appendChild(res);
@@ -719,7 +757,7 @@
     ks.sort(function(a, b){ var sa = situ(a) === 'ag' ? 0 : 1, sb = situ(b) === 'ag' ? 0 : 1; return sa - sb || dt(b).localeCompare(dt(a)) || b.localeCompare(a); }).forEach(function(p){
       if (fp === 'ab' && !aberto(p)) return;
       var s = situ(p); if (fs && s !== fs) return;
-      var L = PED[p], r = L[0], logo = logoDo(p), b0 = (BL[p] || [])[0], cli = b0 && b0.cli ? b0.cli : logo; var vd = b0 && b0.vend ? b0.vend : (window.WDV ? window.WDV(p) : '');
+      var L = linhasDo(p), r = L[0], logo = logoDo(p), b0 = (BL[p] || [])[0], cli = b0 && b0.cli ? b0.cli : logo; var vd = b0 && b0.vend ? b0.vend : (window.WDV ? window.WDV(p) : '');
       if (q && (p + ' ' + logo + ' ' + cli + ' ' + vd + ' ' + r.cod_pa + ' ' + r.modelo).toLowerCase().indexOf(q) < 0) return;
       var qt = L.reduce(function(a, x){ return a + (Number(x.qtd) || 0); }, 0), lg = fotoDo(p), tr = mk('tr'), c = mk('td');
       c.appendChild(pill(s));
@@ -781,7 +819,7 @@
       ['Pedido', 'Logo', 'Foto', 'Código PA', 'Qtd', 'Produção', 'Situação'].forEach(function(h, i){ tr0.appendChild(mk('th', i === 4 ? 'n' : '', h)); }); th.appendChild(tr0); tb.append(th, bd);
       var dt = function(p){ var m = ''; PED[p].forEach(function(r){ var x = r.inicio || r.fim || '9999'; if (x > m) m = x; }); return m; };
       peds.sort(function(a, b){ return dt(b).localeCompare(dt(a)) || b.localeCompare(a); }).forEach(function(p){
-        var L = PED[p], ini = L.map(function(x){ return x.inicio; }).filter(Boolean).sort()[0], lg = fotoDo(p), c = mk('td'), tr = mk('tr');
+        var L = linhasDo(p), ini = L.map(function(x){ return x.inicio; }).filter(Boolean).sort()[0], lg = fotoDo(p), c = mk('td'), tr = mk('tr');
         c.appendChild(pill(situ(p)));
         tr.append(mk('td', 'pd', p), mk('td', 'lg', logoDo(p) || '—'), mk('td', lg ? 'ok' : 'fal', lg ? 'Tem' : 'Falta'), mk('td', '', L[0].cod_pa), mk('td', 'n', nf.format(L.reduce(function(a, x){ return a + (Number(x.qtd) || 0); }, 0))), mk('td', '', ini ? br(ini) : 'sem data'), c);
         tr.onclick = function(){ $('pp-qc').value = ''; abrir(p); window.scrollTo({ top: 0, behavior: 'smooth' }); };
