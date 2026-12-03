@@ -15,7 +15,7 @@
 <style>
 #tela { display: none; min-height: 100vh; background: #0b0b0f; color: #ececf1; font-family: 'Inter', 'Segoe UI', Arial, sans-serif; padding: 24px 16px; box-sizing: border-box; }
 #tela.on { display: block; }
-.lv-wrap { max-width: 1200px; margin: 0 auto; display: grid; gap: 16px; }
+.lv-wrap { max-width: none; margin: 0 auto; display: grid; gap: 16px; }
 .lv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .lv-top img { height: 38px; }
 .lv-top h1 { margin: 0; font-size: 22px; display: flex; align-items: center; gap: 10px; }
@@ -23,7 +23,7 @@
 @keyframes pl { 0% { box-shadow: 0 0 0 0 rgba(30,217,155,.55); } 70% { box-shadow: 0 0 0 9px rgba(30,217,155,0); } 100% { box-shadow: 0 0 0 0 rgba(30,217,155,0); } }
 .lv-sub { color: #8f94a3; font-size: 13px; }
 .lv-sair { font: inherit; font-size: 13px; color: #ececf1; background: #17171d; border: 1px solid #2a2a33; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
-.lv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.lv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
 .lt { background: #17171d; border: 1px solid #2a2a33; border-left: 5px solid #1ed99b; border-radius: 12px; padding: 16px 18px; display: grid; gap: 8px; font-size: 14px; min-width: 0; }
 .lt.par { border-left-color: #f87171; }
 .lt .t { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 18px; }
@@ -254,7 +254,7 @@
         <select id="lc-lin" aria-label="Linha"><option value="">Todas as linhas</option><option value="1">Linha 01</option><option value="2">Linha 02</option><option value="3">Linha 03</option><option value="4">Linha 04</option></select>
         <select id="lc-tp" aria-label="Tipo"><option value="">Pedido e estoque</option><option value="p">Só pedidos</option><option value="e">Só estoque</option></select>
       </div>
-      <div class="lv-tw"><table class="lv-tb"><thead><tr><th>Programada</th><th>Linha</th><th>OP</th><th class="lc-pr" title="Ordem de prioridade">Prior.</th><th>Tipo</th><th>Pedido</th><th class="n">Valor</th><th>Vendedor</th><th>Cliente</th><th>Status</th><th>Código · Descrição</th><th class="n">Qtd</th><th class="n">Tempo</th><th>Término previsto</th></tr><tr class="lc-fl"><th><select data-f="data" aria-label="Filtrar programada"></select></th><th><select data-f="lin" aria-label="Filtrar linha"></select></th><th><input data-f="op" type="search" placeholder="OP" aria-label="Filtrar OP"></th><th></th><th><select data-f="tipo" aria-label="Filtrar tipo"></select></th><th><select data-f="ped" aria-label="Filtrar pedido"></select></th><th><select data-f="val" aria-label="Filtrar valor"></select></th><th><select data-f="vend" aria-label="Filtrar vendedor"></select></th><th><select data-f="cli" aria-label="Filtrar cliente"></select></th><th><select data-f="st" aria-label="Filtrar status"></select></th><th colspan="4"><button type="button" class="lc-lp" id="lc-lp">Limpar filtros</button></th></tr></thead><tbody id="lc-tb"></tbody></table></div>
+      <div class="lv-tw"><table class="lv-tb"><thead><tr><th>Programada</th><th>Linha</th><th>OP</th><th class="lc-pr" title="Ordem de prioridade">Prior.</th><th>Tipo</th><th>Pedido</th><th class="n">Qtd</th><th class="n">Valor</th><th>Vendedor</th><th>Cliente</th><th>Status</th><th>Código · Descrição</th><th class="n">Tempo</th><th>Término previsto</th></tr><tr class="lc-fl"><th><select data-f="data" aria-label="Filtrar programada"></select></th><th><select data-f="lin" aria-label="Filtrar linha"></select></th><th><input data-f="op" type="search" placeholder="OP" aria-label="Filtrar OP"></th><th></th><th><select data-f="tipo" aria-label="Filtrar tipo"></select></th><th><select data-f="ped" aria-label="Filtrar pedido"></select></th><th></th><th><select data-f="val" aria-label="Filtrar valor"></select></th><th><select data-f="vend" aria-label="Filtrar vendedor"></select></th><th><select data-f="cli" aria-label="Filtrar cliente"></select></th><th><select data-f="st" aria-label="Filtrar status"></select></th><th colspan="3"><button type="button" class="lc-lp" id="lc-lp">Limpar filtros</button></th></tr></thead><tbody id="lc-tb"></tbody></table></div>
       <div class="lv-nota" id="lc-ger"></div>
     </section>
     </div>
@@ -493,9 +493,10 @@
         pr.appendChild(inp); } else pr.appendChild(mk('b', '', String(x.n)));
       var sg = x.sg, tp0 = td(x.tipo); tp0.style.color = sg ? '#c4b5fd' : ip.ped ? '#1ed99b' : '#6fb0ff'; tp0.style.fontWeight = '600';
       var pc = td(ip.ped || '—'); if (ip.cli) pc.title = nomeBonito(ip.cli); pc.style.color = ip.ped ? '#fbbf24' : '#8f94a3'; pc.style.fontWeight = ip.ped ? '600' : '';
+      td(nf.format(r.qtd_prog || 0), 'n');
       var vt = td(ip.ped && ip.tot ? (ip.aprox ? '≈ ' : '') + brl.format(ip.tot) : '—', 'n'); if (ip.ped && ip.vu) vt.title = brl.format(ip.vu) + ' por peça' + (ip.aprox ? ' (último valor deste código)' : '');
       td(ip.vend ? nomeBonito(ip.vend) : '—'); td(ip.cli || '—'); var stc = td(''); if (x.st) stc.appendChild(mk('span', 'lc-st ' + x.stc, x.st)); else stc.textContent = '—'; var d = td((r.cod_pa || '') + (x.ds ? ' · ' + x.ds : ''), 'ds'); d.title = d.textContent;
-      td(nf.format(r.qtd_prog || 0), 'n'); td(x.prev ? hm(x.prev) : '—', 'n');
+      td(x.prev ? hm(x.prev) : '—', 'n');
       var mesmo = isoDe(x.fim) === r.data, hojeF = isoDe(x.fim) === h;
       var pf = td((hojeF ? 'Hoje ' : ddmm(x.fim) + ' ') + hhmm(x.fim)); pf.title = 'Entra na linha ' + (isoDe(x.ini) === h ? 'hoje ' : ddmm(x.ini) + ' ') + hhmm(x.ini) + ' · termina ' + ddmm(x.fim) + ' ' + hhmm(x.fim);
       pf.style.fontWeight = '600'; pf.style.color = mesmo ? '#1ed99b' : '#fbbf24'; if (!mesmo) pf.title += ' (passa do dia programado)';
