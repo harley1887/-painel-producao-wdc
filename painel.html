@@ -182,6 +182,13 @@ html,body{margin:0;background:#0b0b0f;}
 .wd-tbl-wrap { overflow: auto; max-height: 30rem; }
 .wd-tbl { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
 .wd-tbl th { position: sticky; top: 0; background: var(--panel); text-align: left; color: var(--muted); font-weight: 600; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+#fu-tbl tr.fu-fl th { top: 31px; padding: 4px 6px 8px; z-index: 1; }
+#fu-tbl tr.fu-fl select, #fu-tbl tr.fu-fl input { font: inherit; font-size: 12px; color: var(--text, #ececf1); background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; width: 100%; min-width: 70px; max-width: 160px; }
+#fu-tbl tr.fu-fl select.on, #fu-tbl tr.fu-fl input.on { border-color: #2f8cff; }
+.fu-lp { font: inherit; font-size: 12px; color: #7cb4ff !important; text-decoration: underline; }
+#fu-tbl td.fu-pr input { width: 52px; font: inherit; font-size: 13px; font-weight: 700; color: #fbbf24; background: rgba(0,0,0,.25); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; text-align: center; }
+.fu-st { display: inline-block; font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 2px 9px; }
+.fu-st.ok { background: rgba(30,217,155,.14); color: #1ed99b; } .fu-st.ag { background: rgba(251,191,36,.14); color: #fbbf24; } .fu-st.no { background: rgba(248,113,113,.14); color: #f87171; }
 .wd-tbl th button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .wd-tbl td { padding: 7px 8px; border-bottom: 1px solid #24242c; vertical-align: top; }
 .wd-tbl tbody tr { cursor: pointer; }
@@ -809,7 +816,7 @@ html,body{margin:0;background:#0b0b0f;}
           <select class="mg-in" id="fu-lin" aria-label="Linha" style="max-width:160px"><option value="">Todas as linhas</option><option value="1">Linha 01</option><option value="2">Linha 02</option><option value="3">Linha 03</option><option value="4">Linha 04</option></select>
           <select class="mg-in" id="fu-tp" aria-label="Tipo" style="max-width:190px"><option value="">Todos os tipos</option><option value="p">Pedido</option><option value="s">Serigrafia</option><option value="e">Estoque</option></select>
         </div>
-        <div class="wd-tbl-wrap" style="max-height:420px;overflow:auto"><table class="wd-tbl" id="fu-tbl"><thead><tr><th>Programada</th><th>Linha</th><th>OP</th><th>Tipo</th><th>Pedido</th><th class="n">Valor</th><th>Vendedor</th><th>Cliente</th><th>Código · Descrição</th><th class="n">Qtd</th><th class="n">Tempo</th><th>Término previsto</th></tr></thead><tbody id="fu-tb"></tbody></table></div>
+        <div class="wd-tbl-wrap" style="max-height:420px;overflow:auto"><table class="wd-tbl" id="fu-tbl"><thead><tr><th>Programada</th><th>Linha</th><th>OP</th><th title="Ordem de prioridade">Prior.</th><th>Tipo</th><th>Pedido</th><th class="n">Valor</th><th>Vendedor</th><th>Cliente</th><th>Status</th><th>Código · Descrição</th><th class="n">Qtd</th><th class="n">Tempo</th><th>Término previsto</th></tr><tr class="fu-fl"><th><select data-f="data" aria-label="Filtrar programada"></select></th><th><select data-f="lin" aria-label="Filtrar linha"></select></th><th><input data-f="op" type="search" placeholder="OP" aria-label="Filtrar OP"></th><th></th><th><select data-f="tipo" aria-label="Filtrar tipo"></select></th><th><select data-f="ped" aria-label="Filtrar pedido"></select></th><th><select data-f="val" aria-label="Filtrar valor"></select></th><th><select data-f="vend" aria-label="Filtrar vendedor"></select></th><th><select data-f="cli" aria-label="Filtrar cliente"></select></th><th><select data-f="st" aria-label="Filtrar status"></select></th><th colspan="4"><button type="button" class="fu-lp" id="fu-lp">Limpar filtros</button></th></tr></thead><tbody id="fu-tb"></tbody></table></div>
         <p class="wd-note" id="fu-nota"></p>
       </div>
       <div class="wd-card" id="mg-lista">
@@ -2470,6 +2477,7 @@ html,body{margin:0;background:#0b0b0f;}
   function minimize() {
     const li = $('mg-linha').value;
     if (!li) { $('mg-msg').textContent = 'Escolha a linha antes de minimizar.'; return; }
+    if (deOutro(li)) { close(); return; } // só estava consultando a linha de outra pessoa: fecha sem mexer
     DR.set(li, snapForm()); andPut(); close(); drafts();
   }
   // guarda o formulário aberto e as OPs em andamento neste aparelho: não somem ao atualizar a página
@@ -2583,6 +2591,16 @@ html,body{margin:0;background:#0b0b0f;}
   const hmD = (ms) => { const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
   const ddD = (ms) => { const d = new Date(ms); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1); };
   let fuRef = null, FDESC = new Map();
+  // prioridade (Firestore prioridade/fila, a mesma da tela do comercial), status da logo (aprov) e filtros por coluna
+  let FPRIO = [], FCF = {}, FERR = '', APVP = {};
+  function salvarPrioF(lst) { FPRIO = lst; drawFut(); if (!FB.prio) return; FB.prio.set({ lista: lst, por: FB.email, quando: Date.now() }).catch((e) => { console.error(e); FERR = /permission/i.test(String(e && (e.code || e.message))) ? 'Falta liberar a prioridade no Firebase (regras). ' : 'Não salvou a prioridade. '; drawFut(); }); }
+  function stLogo(p, cod, D) {
+    const L = APVP[p] || []; if (!L.length) return 'ag';
+    let u = ''; (D.apont || []).forEach((r) => { if (r.fim && String(r.pedido || '').trim() === p && r.data > u) u = r.data; });
+    const dia = (t) => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+    const v = L.filter((x) => { const cs = [].concat(x.cods || [], x.cod ? [x.cod] : []).map(String); return (!cs.length || cs.indexOf(String(cod)) >= 0) && (!u || !x.quando || dia(x.quando) >= u); });
+    return v.length ? v[v.length - 1].st : 'ag';
+  }
   function drawFut() {
     const tb = $('fu-tb'); if (!tb) return;
     const D = window.WD_DADOS || {}; if (!D.apont) { tb.replaceChildren(); return; }
@@ -2599,39 +2617,59 @@ html,body{margin:0;background:#0b0b0f;}
       if (vistos.has(kq)) return; vistos.add(kq);
       if (feitoQ[k] > 0) { if (feitoQ[k] >= q0) { feitoQ[k] -= q0; return; } r = Object.assign({}, r, { qtd_prog: q0 - feitoQ[k] }); feitoQ[k] = 0; }
       if (r.data === h && agora.has(lin + '|' + op)) { agora.delete(lin + '|' + op); return; }
-      F.push({ r, lin, prev: (Number(r.qtd_prog) || 0) * (Number(r.takt_s) || 0) / 60 });
+      F.push({ r, lin, k: lin + '|' + op + '|' + q0, prev: (Number(r.qtd_prog) || 0) * (Number(r.takt_s) || 0) / 60 });
     });
     const now = new Date(), nm = now.getHours() * 60 + now.getMinutes(), cur = {};
     (window.WD_AND || []).forEach((x) => { if (x.data !== h) return; const a = toMin(x.ini), pv = x.qtd && x.takt ? x.qtd * x.takt / 60 : 0, dc = a != null && nm >= a ? nm - a - (a < 720 ? Math.max(0, Math.min(nm, 780) - 720) : 0) : 0; cur[Number(x.linha)] = somaU(Date.now(), Math.max(0, pv - dc)); });
-    F.sort((a, b) => a.lin - b.lin || a.r.data.localeCompare(b.r.data) || Number(a.r.id) - Number(b.r.id));
+    const RK = {}; FPRIO.forEach((k, i) => { RK[k] = i; }); const rk = (x) => (x.k in RK ? RK[x.k] : 1e6);
+    F.sort((a, b) => a.lin - b.lin || rk(a) - rk(b) || a.r.data.localeCompare(b.r.data) || Number(a.r.id) - Number(b.r.id));
     F.forEach((x) => { const i0 = new Date(Number(x.r.data.slice(0, 4)), Number(x.r.data.slice(5, 7)) - 1, Number(x.r.data.slice(8, 10)), 8, 0).getTime(); const st = proxU(Math.max(cur[x.lin] || Date.now(), i0, Date.now())); x.ini = st; x.fim = somaU(st, x.prev || 0); cur[x.lin] = x.fim; });
-    const L = [];
-    F.forEach((x) => {
-      const r = x.r; if (r.data > ate) return; if (li && String(x.lin) !== li) return;
-      const o = { data: r.data, linha: r.linha, cod: r.cod_pa, ped: r.pedido, qtd: r.qtd_prog, op: r.op, desc: FDESC.get(String(r.cod_pa)) || '' };
-      const ip = infoPed(o), sg = ehSerig(o), tipo = sg ? 's' : ip.ped ? 'p' : 'e'; if (tp && tp !== tipo) return;
-      if (q && (String(r.op || '') + ' ' + (ip.ped || '') + ' ' + (ip.vend || '') + ' ' + (ip.cli || '') + ' ' + r.cod_pa + ' ' + o.desc).toLowerCase().indexOf(q) < 0) return;
-      Object.assign(x, { ip, tipo, desc: o.desc }); L.push(x);
+    const TN = { s: 'Serigrafia', p: 'Pedido', e: 'Estoque' }, SN = { ok: 'Logo aprovada', no: 'Não aprovada', ag: 'Aguardando aprovação' };
+    const ALL = F.filter((x) => x.r.data <= ate).sort((a, b) => rk(a) - rk(b) || a.ini - b.ini || a.lin - b.lin);
+    ALL.forEach((x, i) => {
+      const r = x.r, o = { data: r.data, linha: r.linha, cod: r.cod_pa, ped: r.pedido, qtd: r.qtd_prog, op: r.op, desc: FDESC.get(String(r.cod_pa)) || '' };
+      const ip = infoPed(o), sg = ehSerig(o), tipo = sg ? 's' : ip.ped ? 'p' : 'e';
+      const s0 = ip.ped && (sg || PCPPED(D).has(ip.ped)) ? stLogo(ip.ped, r.cod_pa, D) : '';
+      Object.assign(x, { n: i + 1, ip, tipo, desc: o.desc, stc: s0, st: SN[s0] || '', vend: ip.vend ? nomeBonito(ip.vend) : '', cli: ip.cli || '' });
     });
-    L.sort((a, b) => a.ini - b.ini || a.lin - b.lin);
+    const FLD = { data: (x) => br(x.r.data), lin: (x) => 'L' + pad(x.r.linha), tipo: (x) => TN[x.tipo], ped: (x) => x.ip.ped || 'Sem pedido', val: (x) => (x.ip.ped && x.ip.tot ? 'Com valor' : 'Sem valor'), vend: (x) => x.vend || 'Sem vendedor', cli: (x) => x.cli || 'Sem cliente', st: (x) => x.st || 'Sem status' };
+    document.querySelectorAll('#fu-tbl tr.fu-fl select').forEach((sel) => {
+      const f = sel.dataset.f, vs = new Set(ALL.map(FLD[f])), cur = FCF[f] || '';
+      const ks = [...vs].sort((a, b) => (f === 'data' ? a.split('/').reverse().join('').localeCompare(b.split('/').reverse().join('')) : a.localeCompare(b, 'pt'))); if (cur && !vs.has(cur)) ks.push(cur);
+      sel.replaceChildren(new Option('Todos', ''), ...ks.map((v) => new Option(v, v))); sel.value = cur; sel.classList.toggle('on', !!cur);
+    });
+    const fop = (FCF.op || '').toLowerCase();
+    const L = ALL.filter((x) => {
+      const r = x.r, ip = x.ip; if (li && String(x.lin) !== li) return false; if (tp && tp !== x.tipo) return false;
+      if (q && (String(r.op || '') + ' ' + (ip.ped || '') + ' ' + (ip.vend || '') + ' ' + (ip.cli || '') + ' ' + r.cod_pa + ' ' + x.desc).toLowerCase().indexOf(q) < 0) return false;
+      if (fop && String(r.op || '').toLowerCase().indexOf(fop) < 0) return false;
+      for (const f in FLD) if (FCF[f] && FLD[f](x) !== FCF[f]) return false;
+      return true;
+    });
     let pc = 0, tot = 0, np = 0; L.forEach((x) => { pc += Number(x.r.qtd_prog) || 0; if (x.ip.ped) { np++; tot += x.ip.tot || 0; } });
     $('fu-n').textContent = L.length + (L.length === 1 ? ' OP programada' : ' OPs programadas') + ' · ' + nf.format(pc) + ' peças' + (np ? ' · ' + np + ' p/ pedido · ' + brl2.format(tot) : '');
-    $('fu-nota').textContent = 'Programação de ' + (window.WD_GERADO || '—') + (D.vendas_ger ? ' · valores e vendedores do Backlog de ' + D.vendas_ger : '') + '. A OP sai daqui quando a linha começa (vai para Em produção) e some de vez quando é salva. Término previsto: fila de cada linha, seg–sex, 08–12 e 13–17. Verde = termina no dia programado; amarelo = passa para outro dia.';
-    if (!L.length) { const tr = document.createElement('tr'), c0 = document.createElement('td'); c0.colSpan = 12; c0.textContent = 'Nenhuma OP programada nesse período.'; c0.style.color = 'var(--muted)'; tr.appendChild(c0); tb.replaceChildren(tr); return; }
+    $('fu-nota').textContent = FERR + 'Prioridade: mude o número na coluna Prior. e a ordem fica salva para todos. Programação de ' + (window.WD_GERADO || '—') + (D.vendas_ger ? ' · valores e vendedores do Backlog de ' + D.vendas_ger : '') + '. A OP sai daqui quando a linha começa (vai para Em produção) e some de vez quando é salva. Término previsto: fila de cada linha, seg–sex, 08–12 e 13–17. Verde = termina no dia programado; amarelo = passa para outro dia.';
+    if (!L.length) { const tr = document.createElement('tr'), c0 = document.createElement('td'); c0.colSpan = 14; c0.textContent = 'Nenhuma OP programada nesse período.'; c0.style.color = 'var(--muted)'; tr.appendChild(c0); tb.replaceChildren(tr); return; }
     const TT = { s: ['Serigrafia', '#c4b5fd'], p: ['Pedido', '#1ed99b'], e: ['Estoque', '#6fb0ff'] };
     tb.replaceChildren(...L.map((x) => {
       const r = x.r, ip = x.ip, tr = document.createElement('tr'), td = (t, c) => { const e = document.createElement('td'); e.textContent = t; if (c) e.className = c; tr.appendChild(e); return e; };
       td(br(r.data)); td('L' + pad(r.linha)); td(r.op || '—');
+      { const pr = td('', 'fu-pr'), inp = document.createElement('input'); inp.type = 'number'; inp.min = 1; inp.max = ALL.length; inp.value = x.n; inp.title = 'Mude o número para mudar a ordem (1 = primeira)';
+        inp.addEventListener('change', () => { const v = Math.max(1, Math.min(ALL.length, Math.round(Number(inp.value) || x.n))); if (v === x.n) { inp.value = x.n; return; } const ks = ALL.map((y) => y.k); ks.splice(ks.indexOf(x.k), 1); ks.splice(v - 1, 0, x.k); salvarPrioF(ks); });
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.blur(); }); pr.appendChild(inp); }
       const tc = td(TT[x.tipo][0]); tc.style.color = TT[x.tipo][1]; tc.style.fontWeight = '600';
       const pe = td(ip.ped || '—'); if (ip.ped) { pe.style.color = '#fbbf24'; pe.style.fontWeight = '600'; } if (ip.cli) pe.title = nomeBonito(ip.cli);
       const vt = td(ip.ped && ip.tot ? (ip.aprox ? '≈ ' : '') + brl2.format(ip.tot) : '—', 'n');
-      td(ip.vend ? nomeBonito(ip.vend) : '—'); td(ip.cli || '—'); const dd = td((r.cod_pa || '') + (x.desc ? ' · ' + x.desc : ''), 'fds'); dd.title = dd.textContent;
+      td(ip.vend ? nomeBonito(ip.vend) : '—'); td(ip.cli || '—'); { const sc = td(''); if (x.st) { const sp = document.createElement('span'); sp.className = 'fu-st ' + x.stc; sp.textContent = x.st; sc.appendChild(sp); } else sc.textContent = '—'; } const dd = td((r.cod_pa || '') + (x.desc ? ' · ' + x.desc : ''), 'fds'); dd.title = dd.textContent;
       td(nf.format(r.qtd_prog || 0), 'n'); td(x.prev ? Math.floor(x.prev / 60) + 'h' + pad(Math.floor(x.prev % 60)) : '—', 'n');
       const mesmo = isoD(x.fim) === r.data, pf = td((isoD(x.fim) === h ? 'Hoje ' : ddD(x.fim) + ' ') + hmD(x.fim)); pf.style.fontWeight = '600'; pf.style.color = mesmo ? '#1ed99b' : '#fbbf24'; pf.title = 'Entra na linha ' + ddD(x.ini) + ' ' + hmD(x.ini);
       return tr;
     }));
   }
   ['fu-q', 'fu-per', 'fu-lin', 'fu-tp'].forEach((id) => { $(id).addEventListener('input', drawFut); $(id).addEventListener('change', drawFut); });
+  let pcpRef = null, pcpSet = new Set(); function PCPPED(D) { if (D !== pcpRef) { pcpRef = D; pcpSet = new Set((D.pcp || []).map((r) => String(r.pedido || '').trim())); } return pcpSet; }
+  document.querySelectorAll('#fu-tbl tr.fu-fl select, #fu-tbl tr.fu-fl input').forEach((el) => el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'change', () => { FCF[el.dataset.f] = el.value; el.classList.toggle('on', !!el.value); drawFut(); }));
+  $('fu-lp').addEventListener('click', () => { FCF = {}; document.querySelectorAll('#fu-tbl tr.fu-fl input').forEach((el) => { el.value = ''; el.classList.remove('on'); }); drawFut(); });
   setInterval(() => { if (!$('page-gerencial').hidden) drawFut(); }, 60000);
   function fillFrom(st) {
     restoring = true;
@@ -2740,6 +2778,9 @@ html,body{margin:0;background:#0b0b0f;}
     const d0 = new Date(Date.now() - 30 * 864e5), ini = d0.getFullYear() + '-' + pad(d0.getMonth() + 1) + '-' + pad(d0.getDate());
     firebase.auth().onAuthStateChanged((u) => {
       if (!u) return; FB.email = (u.email || '').toLowerCase(); FB.col = firebase.firestore().collection('lancamentos'); FB.par = firebase.firestore().collection('paradas'); FB.and = firebase.firestore().collection('andamento');
+      FB.prio = firebase.firestore().collection('prioridade').doc('fila');
+      FB.prio.onSnapshot((d) => { const x = d && d.exists ? d.data() : null; FPRIO = (x && x.lista) || []; FERR = ''; drawFut(); }, (e) => { console.error(e); FERR = /permission/i.test(String(e && (e.code || e.message))) ? 'Falta liberar a prioridade no Firebase (regras). ' : ''; drawFut(); });
+      firebase.firestore().collection('aprov').onSnapshot((snap) => { const M = {}; snap.docs.forEach((d) => { const x = d.data(); (M[x.ped] = M[x.ped] || []).push(x); }); Object.keys(M).forEach((k) => M[k].sort((a, b) => (a.quando || 0) - (b.quando || 0))); APVP = M; drawFut(); }, (e) => console.error(e));
       FB.and.onSnapshot((snap) => { window.WD_AND_ERR = false; window.WD_AND = snap.docs.map((d) => Object.assign({ _id: d.id }, d.data())); drawLive(); }, (e) => { console.error(e); window.WD_AND_ERR = /permission/i.test(String(e && (e.code || e.message))); drawLive(); });
       FB.par.where('data', '>=', ini).onSnapshot((snap) => { window.WD_PAR = snap.docs.map((d) => Object.assign({ _id: d.id }, d.data())); dash.refresh(); }, (e) => console.error(e));
       FB.col.where('data', '>=', ini).onSnapshot((snap) => {

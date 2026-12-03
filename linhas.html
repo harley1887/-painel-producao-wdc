@@ -84,6 +84,16 @@
 .lv-tb { width: 100%; border-collapse: collapse; font-size: 13px; }
 .lv-tb th { text-align: left; color: #8f94a3; font-weight: 600; padding: 8px 8px; border-bottom: 1px solid #2a2a33; position: sticky; top: 0; background: #17171d; white-space: nowrap; }
 .lv-tb td { padding: 8px 8px; border-bottom: 1px solid #22222a; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lv-tb tr.lc-fl th { top: 33px; padding: 4px 6px 8px; z-index: 1; }
+.lv-tb tr.lc-fl select, .lv-tb tr.lc-fl input { font: inherit; font-size: 12px; color: #ececf1; background: #111116; border: 1px solid #2a2a33; border-radius: 6px; padding: 4px 6px; width: 100%; min-width: 70px; max-width: 160px; }
+.lv-tb tr.lc-fl select.on, .lv-tb tr.lc-fl input.on { border-color: #2f8cff; }
+.lc-lp { font: inherit; font-size: 12px; color: #7cb4ff; background: none; border: 0; cursor: pointer; text-decoration: underline; padding: 0; }
+.lv-tb td.lc-pr input { width: 52px; font: inherit; font-size: 13px; font-weight: 700; color: #fbbf24; background: #111116; border: 1px solid #34344a; border-radius: 6px; padding: 3px 6px; text-align: center; }
+.lv-tb td.lc-pr b { color: #fbbf24; }
+.lc-st { display: inline-block; font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 2px 9px; }
+.lc-st.ok { background: rgba(30,217,155,.14); color: #1ed99b; }
+.lc-st.ag { background: rgba(251,191,36,.14); color: #fbbf24; }
+.lc-st.no { background: rgba(248,113,113,.14); color: #f87171; }
 .lv-tb td.ds { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
 .lv-tb .n { text-align: right; }
 .lv-tb .ok { color: #1ed99b; font-weight: 600; }
@@ -244,7 +254,7 @@
         <select id="lc-lin" aria-label="Linha"><option value="">Todas as linhas</option><option value="1">Linha 01</option><option value="2">Linha 02</option><option value="3">Linha 03</option><option value="4">Linha 04</option></select>
         <select id="lc-tp" aria-label="Tipo"><option value="">Pedido e estoque</option><option value="p">Só pedidos</option><option value="e">Só estoque</option></select>
       </div>
-      <div class="lv-tw"><table class="lv-tb"><thead><tr><th>Programada</th><th>Linha</th><th>OP</th><th>Tipo</th><th>Pedido</th><th class="n">Valor</th><th>Vendedor</th><th>Cliente</th><th>Código · Descrição</th><th class="n">Qtd</th><th class="n">Tempo</th><th>Término previsto</th></tr></thead><tbody id="lc-tb"></tbody></table></div>
+      <div class="lv-tw"><table class="lv-tb"><thead><tr><th>Programada</th><th>Linha</th><th>OP</th><th class="lc-pr" title="Ordem de prioridade">Prior.</th><th>Tipo</th><th>Pedido</th><th class="n">Valor</th><th>Vendedor</th><th>Cliente</th><th>Status</th><th>Código · Descrição</th><th class="n">Qtd</th><th class="n">Tempo</th><th>Término previsto</th></tr><tr class="lc-fl"><th><select data-f="data" aria-label="Filtrar programada"></select></th><th><select data-f="lin" aria-label="Filtrar linha"></select></th><th><input data-f="op" type="search" placeholder="OP" aria-label="Filtrar OP"></th><th></th><th><select data-f="tipo" aria-label="Filtrar tipo"></select></th><th><select data-f="ped" aria-label="Filtrar pedido"></select></th><th><select data-f="val" aria-label="Filtrar valor"></select></th><th><select data-f="vend" aria-label="Filtrar vendedor"></select></th><th><select data-f="cli" aria-label="Filtrar cliente"></select></th><th><select data-f="st" aria-label="Filtrar status"></select></th><th colspan="4"><button type="button" class="lc-lp" id="lc-lp">Limpar filtros</button></th></tr></thead><tbody id="lc-tb"></tbody></table></div>
       <div class="lv-nota" id="lc-ger"></div>
     </section>
     </div>
@@ -412,9 +422,13 @@
   var hhmm = function(ms){ var d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
   var isoDe = function(ms){ var d = new Date(ms); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
   // lançamentos futuros: OPs programadas que ainda não entraram na linha
+  var PRIO = [], USR = null, CF = {}, unsub3 = null, ERRPRIO = '';
+  window.WDLISTA = function(){ lista(); };
+  function podePrio(){ return !!USR; }
+  function salvarPrio(lst, msg){ PRIO = lst; lista(); db.collection('prioridade').doc('fila').set({ lista: lst, por: USR ? USR.email : '', quando: Date.now() }).catch(function(e){ console.error(e); ERRPRIO = e && e.code === 'permission-denied' ? 'Falta liberar a prioridade no Firebase (regras).' : 'Não salvou a prioridade. Tente de novo.'; lista(); }); }
   function lista(){
     var tb = $('lc-tb');
-    if (!D) { var t1 = mk('tr'), c1 = mk('td', '', 'Carregando a programação…'); c1.colSpan = 12; c1.style.color = '#8f94a3'; t1.appendChild(c1); tb.replaceChildren(t1); return; }
+    if (!D) { var t1 = mk('tr'), c1 = mk('td', '', 'Carregando a programação…'); c1.colSpan = 14; c1.style.color = '#8f94a3'; t1.appendChild(c1); tb.replaceChildren(t1); return; }
     var h = hoje(), dias = Number($('lc-per').value), d1 = new Date(Date.now() + dias * 864e5), ate = dias >= 999 ? '9999' : d1.getFullYear() + '-' + pad(d1.getMonth() + 1) + '-' + pad(d1.getDate());
     var q = $('lc-op').value.trim().toLowerCase(), li = $('lc-lin').value, tp = $('lc-tp').value;
     var feitoQ = {}; LC.forEach(function(r){ if (!r.fim) return; var k0 = r.data + '|' + Number(r.linha) + '|' + String(r.op).trim(); feitoQ[k0] = (feitoQ[k0] || 0) + Math.max(0, (Number(r.qtd) || 0) - (Number(r.sem) || 0)); });
@@ -426,36 +440,61 @@
       var k = r.data + '|' + lin + '|' + op, q0 = Number(r.qtd_prog) || 0, kq = k + '|' + q0; if (vistos[kq]) return; vistos[kq] = 1;
       if (feitoQ[k] > 0) { if (feitoQ[k] >= q0) { feitoQ[k] -= q0; return; } r = Object.assign({}, r, { qtd_prog: q0 - feitoQ[k] }); feitoQ[k] = 0; }
       if (r.data === h && agora[lin + '|' + op]) { delete agora[lin + '|' + op]; return; }
-      F.push({ r: r, lin: lin, prev: (Number(r.qtd_prog) || 0) * (Number(r.takt_s) || 0) / 60 });
+      F.push({ r: r, lin: lin, k: lin + '|' + op + '|' + (Number(r.qtd_prog) || 0), prev: (Number(r.qtd_prog) || 0) * (Number(r.takt_s) || 0) / 60 });
     });
     // fila de cada linha: termina a OP em produção e depois segue a programação na ordem
     var agoraMs = Date.now(), cur = {};
     DATA.forEach(function(x){ if (x.data !== h) return; var a0 = toMin(x.ini), nm0 = new Date().getHours() * 60 + new Date().getMinutes(), pv = x.qtd && x.takt ? x.qtd * x.takt / 60 : 0, dec0 = a0 != null && nm0 >= a0 ? nm0 - a0 - (a0 < 720 ? Math.max(0, Math.min(nm0, 780) - 720) : 0) : 0; cur[Number(x.linha)] = somaUtil(agoraMs, Math.max(0, pv - dec0)); });
-    F.sort(function(a, b){ return a.lin - b.lin || a.r.data.localeCompare(b.r.data) || Number(a.r.id) - Number(b.r.id); });
+    var RK = {}; PRIO.forEach(function(k, i){ RK[k] = i; }); var rk = function(x){ return x.k in RK ? RK[x.k] : 1e6; };
+    F.sort(function(a, b){ return a.lin - b.lin || rk(a) - rk(b) || a.r.data.localeCompare(b.r.data) || Number(a.r.id) - Number(b.r.id); });
     F.forEach(function(x){
       var ini0 = new Date(Number(x.r.data.slice(0, 4)), Number(x.r.data.slice(5, 7)) - 1, Number(x.r.data.slice(8, 10)), 8, 0).getTime();
       var st = proxUtil(Math.max(cur[x.lin] || agoraMs, ini0, agoraMs)); x.ini = st; x.fim = somaUtil(st, x.prev || 0); cur[x.lin] = x.fim;
     });
-    var L = [];
-    F.forEach(function(x){
-      var r = x.r; if (r.data > ate) return;
-      var ip = infoPed(r.data, r.linha, r.cod_pa, r.pedido, r.qtd_prog, r.op), ds = DESC[String(r.cod_pa)] || '';
-      if (li && String(x.lin) !== li) return; if (tp === 'p' && !ip.ped) return; if (tp === 'e' && ip.ped) return;
-      if (q && (String(r.op || '') + ' ' + (ip.ped || 'estoque') + ' ' + (ip.vend || '') + ' ' + r.cod_pa + ' ' + ds).toLowerCase().indexOf(q) < 0) return;
-      x.ip = ip; x.ds = ds; L.push(x);
+    // ordem de prioridade: a que foi salva; o resto na ordem de entrada na linha
+    var ALL = F.filter(function(x){ return x.r.data <= ate; });
+    ALL.sort(function(a, b){ return rk(a) - rk(b) || a.ini - b.ini || a.lin - b.lin; });
+    ALL.forEach(function(x, i){
+      var r = x.r; x.n = i + 1; x.ip = infoPed(r.data, r.linha, r.cod_pa, r.pedido, r.qtd_prog, r.op); x.ds = DESC[String(r.cod_pa)] || '';
+      x.sg = ehSerig(r.data, r.linha, r.cod_pa, x.ds); x.tipo = x.sg ? 'Serigrafia' : x.ip.ped ? 'Pedido' : 'Estoque';
+      var s0 = x.ip.ped && window.WDSITU ? window.WDSITU(x.ip.ped) : ''; x.st = s0 === 'ok' ? 'Logo aprovada' : s0 === 'no' ? 'Não aprovada' : s0 === 'ag' ? 'Aguardando aprovação' : ''; x.stc = s0;
+      x.vend = x.ip.vend ? nomeBonito(x.ip.vend) : ''; x.cli = x.ip.cli || '';
     });
-    L.sort(function(a, b){ return a.ini - b.ini || a.lin - b.lin; });
+    // filtros por coluna (as opções saem do que está na lista)
+    var FLD = { data: function(x){ return br(x.r.data); }, lin: function(x){ return 'L' + pad(x.r.linha); }, tipo: function(x){ return x.tipo; }, ped: function(x){ return x.ip.ped || 'Sem pedido'; },
+      val: function(x){ return x.ip.ped && x.ip.tot ? 'Com valor' : 'Sem valor'; }, vend: function(x){ return x.vend || 'Sem vendedor'; }, cli: function(x){ return x.cli || 'Sem cliente'; }, st: function(x){ return x.st || 'Sem status'; } };
+    var NOMES = { data: 'Programada', lin: 'Linha', tipo: 'Tipo', ped: 'Pedido', val: 'Valor', vend: 'Vendedor', cli: 'Cliente', st: 'Status' };
+    document.querySelectorAll('#lc-tb').length && document.querySelectorAll('tr.lc-fl select').forEach(function(sel){
+      var f = sel.dataset.f, vs = {}; ALL.forEach(function(x){ vs[FLD[f](x)] = 1; }); var cur = CF[f] || '';
+      var ks = Object.keys(vs).sort(function(a, b){ return f === 'data' ? a.split('/').reverse().join('').localeCompare(b.split('/').reverse().join('')) : a.localeCompare(b, 'pt'); });
+      if (cur && !vs[cur]) ks.push(cur);
+      sel.replaceChildren.apply(sel, [new Option('Todos', '')].concat(ks.map(function(v){ return new Option(v, v); }))); sel.value = cur; sel.classList.toggle('on', !!cur); sel.title = NOMES[f] + (cur ? ': ' + cur : '');
+    });
+    var fop = (CF.op || '').toLowerCase();
+    var L = ALL.filter(function(x){
+      var r = x.r, ip = x.ip;
+      if (li && String(x.lin) !== li) return false; if (tp === 'p' && !ip.ped) return false; if (tp === 'e' && ip.ped) return false;
+      if (q && (String(r.op || '') + ' ' + (ip.ped || 'estoque') + ' ' + (ip.vend || '') + ' ' + (x.cli || '') + ' ' + r.cod_pa + ' ' + x.ds).toLowerCase().indexOf(q) < 0) return false;
+      if (fop && String(r.op || '').toLowerCase().indexOf(fop) < 0) return false;
+      for (var f in FLD) if (CF[f] && FLD[f](x) !== CF[f]) return false;
+      return true;
+    });
     var pecas = 0, tot = 0, np = 0; L.forEach(function(x){ pecas += Number(x.r.qtd_prog) || 0; if (x.ip.ped) { np++; tot += x.ip.tot || 0; } });
     $('lc-n').textContent = L.length + (L.length === 1 ? ' OP programada' : ' OPs programadas') + ' · ' + nf.format(pecas) + ' peças' + (np ? ' · ' + np + ' p/ pedido · ' + brl.format(tot) : '');
-    $('lc-ger').textContent = GER ? 'Programação atualizada em ' + GER + (D.vendas_ger ? ' · valores e vendedores do Backlog de ' + D.vendas_ger : '') + '. Mostra só as OPs que ainda vão entrar na linha; quando a linha começa a OP ela sai daqui, e quando conclui sai do quadro. Previsão de término: soma o tempo previsto das OPs na fila de cada linha, de segunda a sexta, 08:00–12:00 e 13:00–17:00. Verde = termina no dia programado; amarelo = passa para outro dia.' : '';
-    if (!L.length) { var t0 = mk('tr'), c0 = mk('td', '', 'Nenhuma OP programada nesse período.'); c0.colSpan = 12; c0.style.color = '#8f94a3'; t0.appendChild(c0); tb.replaceChildren(t0); return; }
+    $('lc-ger').textContent = (ERRPRIO ? ERRPRIO + ' ' : '') + (podePrio() ? 'Prioridade: mude o número na coluna Prior. e a ordem fica salva para todos. ' : '') + (GER ? 'Programação atualizada em ' + GER + (D.vendas_ger ? ' · valores e vendedores do Backlog de ' + D.vendas_ger : '') + '. Mostra só as OPs que ainda vão entrar na linha; quando a linha começa a OP ela sai daqui, e quando conclui sai do quadro. Previsão de término: soma o tempo previsto das OPs na fila de cada linha, de segunda a sexta, 08:00–12:00 e 13:00–17:00. Verde = termina no dia programado; amarelo = passa para outro dia.' : '');
+    if (!L.length) { var t0 = mk('tr'), c0 = mk('td', '', 'Nenhuma OP programada nesse período.'); c0.colSpan = 14; c0.style.color = '#8f94a3'; t0.appendChild(c0); tb.replaceChildren(t0); return; }
     tb.replaceChildren.apply(tb, L.map(function(x){
       var r = x.r, ip = x.ip, tr = mk('tr'), td = function(t, c){ var e = mk('td', c, t); tr.appendChild(e); return e; };
       td(br(r.data)); td('L' + pad(r.linha)); td(r.op || '—');
-      var sg = ehSerig(r.data, r.linha, r.cod_pa, x.ds), tp0 = td(sg ? 'Serigrafia' : ip.ped ? 'Pedido' : 'Estoque'); tp0.style.color = sg ? '#c4b5fd' : ip.ped ? '#1ed99b' : '#6fb0ff'; tp0.style.fontWeight = '600';
+      var pr = td("", "lc-pr");
+      if (podePrio()) { var inp = mk('input'); inp.type = 'number'; inp.min = 1; inp.max = ALL.length; inp.value = x.n; inp.title = 'Mude o número para mudar a ordem (1 = primeira)';
+        inp.addEventListener('change', function(){ var v = Math.max(1, Math.min(ALL.length, Math.round(Number(inp.value) || x.n))); if (v === x.n) { inp.value = x.n; return; } var ks = ALL.map(function(y){ return y.k; }), i0 = ks.indexOf(x.k); ks.splice(i0, 1); ks.splice(v - 1, 0, x.k); salvarPrio(ks); });
+        inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') inp.blur(); });
+        pr.appendChild(inp); } else pr.appendChild(mk('b', '', String(x.n)));
+      var sg = x.sg, tp0 = td(x.tipo); tp0.style.color = sg ? '#c4b5fd' : ip.ped ? '#1ed99b' : '#6fb0ff'; tp0.style.fontWeight = '600';
       var pc = td(ip.ped || '—'); if (ip.cli) pc.title = nomeBonito(ip.cli); pc.style.color = ip.ped ? '#fbbf24' : '#8f94a3'; pc.style.fontWeight = ip.ped ? '600' : '';
       var vt = td(ip.ped && ip.tot ? (ip.aprox ? '≈ ' : '') + brl.format(ip.tot) : '—', 'n'); if (ip.ped && ip.vu) vt.title = brl.format(ip.vu) + ' por peça' + (ip.aprox ? ' (último valor deste código)' : '');
-      td(ip.vend ? nomeBonito(ip.vend) : '—'); td(ip.cli || '—'); var d = td((r.cod_pa || '') + (x.ds ? ' · ' + x.ds : ''), 'ds'); d.title = d.textContent;
+      td(ip.vend ? nomeBonito(ip.vend) : '—'); td(ip.cli || '—'); var stc = td(''); if (x.st) stc.appendChild(mk('span', 'lc-st ' + x.stc, x.st)); else stc.textContent = '—'; var d = td((r.cod_pa || '') + (x.ds ? ' · ' + x.ds : ''), 'ds'); d.title = d.textContent;
       td(nf.format(r.qtd_prog || 0), 'n'); td(x.prev ? hm(x.prev) : '—', 'n');
       var mesmo = isoDe(x.fim) === r.data, hojeF = isoDe(x.fim) === h;
       var pf = td((hojeF ? 'Hoje ' : ddmm(x.fim) + ' ') + hhmm(x.fim)); pf.title = 'Entra na linha ' + (isoDe(x.ini) === h ? 'hoje ' : ddmm(x.ini) + ' ') + hhmm(x.ini) + ' · termina ' + ddmm(x.fim) + ' ' + hhmm(x.fim);
@@ -464,11 +503,14 @@
     }));
   }
   ['lc-op', 'lc-per', 'lc-lin', 'lc-tp'].forEach(function(id){ $(id).addEventListener('input', lista); $(id).addEventListener('change', lista); });
+  document.querySelectorAll('tr.lc-fl select, tr.lc-fl input').forEach(function(el){ el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'change', function(){ CF[el.dataset.f] = el.value; el.classList.toggle('on', !!el.value); lista(); }); });
+  $('lc-lp').addEventListener('click', function(){ CF = {}; document.querySelectorAll('tr.lc-fl input').forEach(function(el){ el.value = ''; el.classList.remove('on'); }); lista(); });
   auth.onAuthStateChanged(function(u){
     if (unsub) { unsub(); unsub = null; } if (unsub2) { unsub2(); unsub2 = null; }
     if (!u) { if (window.WDP) WDP.saiu(); $('tela').classList.remove('on'); $('login').style.display = ''; return; }
     $('login').style.display = 'none'; $('tela').classList.add('on');
-    carregar(); lista(); if (window.WDP) WDP.entrou(db, u);
+    USR = u; carregar(); lista(); if (window.WDP) WDP.entrou(db, u);
+    if (unsub3) unsub3(); unsub3 = db.collection('prioridade').doc('fila').onSnapshot(function(d){ var x = d && d.exists ? d.data() : null; PRIO = x && x.lista || []; ERRPRIO = ''; lista(); }, function(e){ console.error(e); ERRPRIO = e && e.code === 'permission-denied' ? 'Falta liberar a prioridade no Firebase (regras).' : ''; lista(); });
     unsub = db.collection('andamento').onSnapshot(function(s){ DATA = s.docs.map(function(d){ return d.data(); }); draw(); lista(); },
       function(e){ console.error(e); $('sub').textContent = 'Seu usuário não tem acesso a esta tela. Fale com o Harley.'; });
     var d30 = new Date(Date.now() - 31 * 864e5), ini = d30.getFullYear() + '-' + pad(d30.getMonth() + 1) + '-' + pad(d30.getDate());
@@ -772,7 +814,7 @@
   }
   ['pp-fq', 'pp-fs', 'pp-fp'].forEach(function(id){ $(id).addEventListener('input', fila); $(id).addEventListener('change', fila); });
   $('pp-f').addEventListener('submit', function(){ abrir($('pp-q').value); });
-  function redesenha(){ fila(); clientes(); axDraw(); if (/^c:/.test(atual) && !$('pp-out').hidden) { var a1 = document.activeElement; if (!(a1 && a1.tagName === 'TEXTAREA' && $('pp-out').contains(a1))) buscaCli(atual.slice(2)); return; } if (atual && !$('pp-out').hidden) { var a = document.activeElement; if (!(a && a.tagName === 'TEXTAREA' && $('pp-out').contains(a))) abrir(atual); } }
+  function redesenha(){ if (window.WDLISTA) try { window.WDLISTA(); } catch (e) { console.error(e); } fila(); clientes(); axDraw(); if (/^c:/.test(atual) && !$('pp-out').hidden) { var a1 = document.activeElement; if (!(a1 && a1.tagName === 'TEXTAREA' && $('pp-out').contains(a1))) buscaCli(atual.slice(2)); return; } if (atual && !$('pp-out').hidden) { var a = document.activeElement; if (!(a && a.tagName === 'TEXTAREA' && $('pp-out').contains(a))) abrir(atual); } }
 
   // ---- busca pelo nome do cliente (logo) ----
   function clientes(){
@@ -1053,6 +1095,7 @@
     if (m) { abrir(m[1]); window.scrollTo({ top: 0 }); } else if (/anexos/.test(h)) axAbrir(true);
   }
 
+  window.WDSITU = function(p){ p = String(p || '').trim(); return PED[p] ? situ(p) : ''; };
   window.WDP = {
     dados: function(d){ D = d; mix(); indexar(); redesenha(); pelaHash(); },
     entrou: function(base, u){
