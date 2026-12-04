@@ -588,7 +588,7 @@ html,body{margin:0;background:#0b0b0f;}
     <section class="wd-tiles" id="totais" data-source="producao">
       <button type="button" class="wd-tile" data-tile="total"><span class="ic ph" data-img="total" style="--c:#12b983"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 20h3v-6H4zM10.5 20h3V9h-3zM17 20h3V4h-3z"/></svg></span><span class="lbl">Produção real</span><span class="val" data-k="total">—</span><span class="bot"><span class="s" data-k="total_s"></span><svg class="spark" data-spark="total"></svg></span><span class="go" aria-hidden="true">›</span></button>
       <button type="button" class="wd-tile" data-tile="Personalizado"><span class="ic ph" data-img="Personalizado" style="--c:#2f8cff"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 7v9M8 12l4 4 4-4"/></svg></span><span class="lbl">Personalizado</span><span class="val" data-k="Personalizado" style="color:var(--blue)">—</span><span class="bot"><span class="s" data-k="Personalizado_s"></span><svg class="spark" data-spark="Personalizado"></svg></span><span class="wd-vrow" id="pers-vrow"><span class="wd-eye" id="pers-eye" role="button" tabindex="0" aria-label="Mostrar valor dos pedidos" title="Mostrar / esconder valor"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="sl" d="M4 4l16 16"/></svg></span><span class="v" id="pers-val">R$ ••••••</span><span class="s" id="pers-vsub"></span></span><span class="go" aria-hidden="true">›</span></button>
-      <button type="button" class="wd-tile" data-tile="Normal"><span class="ic ph" data-img="Normal" style="--c:#ff7a1a"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M21 8l-9-5-9 5 9 5zM3 8v8l9 5 9-5V8M12 13v8"/></svg></span><span class="lbl">Normal</span><span class="val" data-k="Normal" style="color:var(--orange)">—</span><span class="bot"><span class="s" data-k="Normal_s"></span><svg class="spark" data-spark="Normal"></svg></span><span class="go" aria-hidden="true">›</span></button>
+      <button type="button" class="wd-tile" data-tile="Normal"><span class="ic ph" data-img="Normal" style="--c:#ff7a1a"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M21 8l-9-5-9 5 9 5zM3 8v8l9 5 9-5V8M12 13v8"/></svg></span><span class="lbl">Normal</span><span class="val" data-k="Normal" style="color:var(--orange)">—</span><span class="bot"><span class="s" data-k="Normal_s"></span><svg class="spark" data-spark="Normal"></svg></span><span class="wd-vrow" id="norm-vrow"><span class="wd-eye" id="norm-eye" role="button" tabindex="0" aria-label="Mostrar valor da produção normal" title="Mostrar / esconder valor"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="sl" d="M4 4l16 16"/></svg></span><span class="v" id="norm-val">R$ ••••••</span><span class="s" id="norm-vsub"></span></span><span class="go" aria-hidden="true">›</span></button>
       <button type="button" class="wd-tile" data-tile="Kit"><span class="ic ph" data-img="Kit" style="--c:#8b5cf6"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/></svg></span><span class="lbl">Kits</span><span class="val" data-k="Kit">—</span><span class="bot"><span class="s" data-k="Kit_s"></span><svg class="spark" data-spark="Kit"></svg></span><span class="go" aria-hidden="true">›</span></button>
       <button type="button" class="wd-tile" data-tile="meta"><span class="ic ph" data-img="meta" style="--c:#1ed99b"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="#fff"/></svg></span><span class="lbl">Realizado / previsto</span><span class="val" data-k="meta">—</span><span class="bot"><span class="s" data-k="meta_s"></span><svg class="spark" data-spark="meta"></svg></span><span class="go" aria-hidden="true">›</span></button>
       <button type="button" class="wd-tile alert" data-tile="alertas"><span class="ic ph" data-img="alertas" style="--c:#ef4444"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2 1 21h22zM11 9h2v6h-2zm0 8h2v2h-2z"/></svg></span><span class="lbl">Alertas</span><span class="val" data-k="alertas">—</span><span class="bot"><span class="s" data-k="alertas_s"></span><svg class="spark" data-spark="alertas"></svg></span><span class="go" aria-hidden="true">›</span></button>
@@ -2120,8 +2120,12 @@ html,body{margin:0;background:#0b0b0f;}
   // ---------- main ----------
   const tileEl = (k) => document.querySelector('#totais [data-k="' + k + '"]');
   // valor dos pedidos personalizados: valor unitário (PCP Controle) × quantidade produzida
-  let showVal = false, vRef = null; const vPedCod = new Map(), vCod = new Map(); let lastVal = null;
+  let showVal = false, vRef = null, lastNorm = null; const vPedCod = new Map(), vCod = new Map(); let lastVal = null;
   function drawPersVal(list) {
+    { const PR = (window.WD_DADOS || {}).precos || {}; let nt = 0, qT = 0, qC = 0; const cods = new Set(), comC = new Set(), semC = new Map();
+      for (const r of list) { if (r.tipo !== 'Normal' || !(r.real > 0)) continue; const c = String(r.cod_pa || '').trim(); if (!c) continue; cods.add(c); const u = Number(PR[c]) || 0; qT += r.real; if (u > 0) { nt += u * r.real; comC.add(c); qC += r.real; } else semC.set(c, (semC.get(c) || 0) + r.real); }
+      lastNorm = { qT, qC, tot: nt, cods: cods.size, comC: comC.size, sem: semC, tem: Object.keys(PR).length > 0 }; }
+    paintNorm();
     const pc = dash.data('pcp'), out = el('pers-val'), sub = el('pers-vsub'); if (!out) return;
     if (pc.status === 'ok' && pc.data !== vRef) {
       vRef = pc.data; vPedCod.clear(); vCod.clear();
@@ -2138,9 +2142,19 @@ html,body{margin:0;background:#0b0b0f;}
     eye.classList.toggle('on', showVal); eye.setAttribute('aria-label', showVal ? 'Esconder valor dos pedidos' : 'Mostrar valor dos pedidos');
     out.textContent = showVal ? lastVal.tot.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }) : 'R$ ••••••';
     sub.textContent = 'em pedidos de venda · ' + fmt(lastVal.comV) + ' de ' + fmt(lastVal.peds) + ' pedidos com valor';
+    paintNorm();
   }
-  { const eye = el('pers-eye'); if (eye) { const tg = (ev) => { ev.stopPropagation(); ev.preventDefault(); showVal = !showVal; paintVal(); if (detailCtx && detailCtx.tipo === 'Personalizado') renderDetail(); };
-    eye.addEventListener('click', tg); eye.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') tg(ev); }); } }
+  function paintNorm() {
+    const out = el('norm-val'), sub = el('norm-vsub'), eye = el('norm-eye'), row = el('norm-vrow'); if (!out || !lastNorm) return;
+    if (!lastNorm.tem) { row.hidden = true; return; } row.hidden = false;
+    eye.classList.toggle('on', showVal); eye.setAttribute('aria-label', showVal ? 'Esconder valor da produção normal' : 'Mostrar valor da produção normal');
+    out.textContent = showVal ? lastNorm.tot.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }) : 'R$ ••••••';
+    sub.textContent = 'pelo valor unitário do código · ' + (lastNorm.qT ? pct(share(lastNorm.qC, lastNorm.qT)) : '0%') + ' das peças com valor';
+    sub.title = lastNorm.sem.size ? 'Sem valor: ' + [...lastNorm.sem].sort((a, b) => b[1] - a[1]).map(([c, q]) => c + ' (' + fmt(q) + ' pç)').join(', ') : 'Todos os códigos têm valor';
+  }
+  { const eye = el('pers-eye'); if (eye) { const tg = (ev) => { ev.stopPropagation(); ev.preventDefault(); showVal = !showVal; paintVal(); paintNorm(); if (detailCtx && detailCtx.tipo === 'Personalizado') renderDetail(); };
+    eye.addEventListener('click', tg); eye.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') tg(ev); });
+    const ne = el('norm-eye'); if (ne) { ne.addEventListener('click', tg); ne.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') tg(ev); }); } } }
   let rankL = '', rankF = '';
   function drawRank(p) {
     const A = apRows(), tb = el('rank-tbl').querySelector('tbody'), tabs = el('rank-tabs'), fun = el('rank-fun');
