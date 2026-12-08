@@ -545,7 +545,7 @@
     // sem SERIGRAFIA: o nome da logo vem no fim, depois da marca/modelo (ex.: "... AX3000 NOKIA IBI", "... GPON QUICKNET")
     m = s.match(/^.*\b(?:NOKIA|HUAWEI|TP-?LINK|FIBERHOME|AWIRE|GIGA|GPON|LOCAL)\s+(.+)$/i); if (!m) return '';
     var n = m[1].trim().replace(/^PERSONALIZAD[OA]S?\s+/i, ''), w = n.split(' ');
-    if (w.length > 4 || w.some(function(t){ return /\d/.test(t) && /[A-Za-z]/.test(t) || /^-+$/.test(t) || /[.\/]/.test(t) || /^(TERMINAL|TE|ROUTER|PORTAS?|PORT|GIGABIT|FXS|ONU|WI-?FI\d*|LAN|WAN|OLT|SFP|GE|DE|S|VOIP)$/i.test(t); })) return '';
+    if (w.length > 4 || w.some(function(t){ return /\d/.test(t) && /[A-Za-z]/.test(t) && (t.replace(/\D/g, '').length > 1 || t.length > 5) || /^-+$/.test(t) || /[.\/]/.test(t) || /^(TERMINAL|TE|ROUTER|PORTAS?|PORT|GIGABIT|FXS|ONU|WI-?FI\d*|LAN|WAN|OLT|SFP|GE|DE|S|VOIP)$/i.test(t); })) return '';
     return n;
   }
   if (typeof window !== 'undefined') window.WDNL = nomeLogo;
