@@ -221,6 +221,10 @@
 .ax-arqs button { font-weight: 600; }
 .ax-novo .ax-ob { grid-column: 1 / -1; }
 .pp-lk { font: inherit; font-size: 11.5px; color: #7cb4ff; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+
+.pp-mens { margin-top: 12px; border-color: #3a3320; }
+.pp-mens .pp-tit .pp-msg { font-size: 12px; }
+.pp-hist b.msg { color: #fbbf24; }
 </style>
 </head>
 <body>
@@ -785,7 +789,7 @@
     var h = AV;
     if (h.length) { var hi = mk('div', 'pp-hist'); h.slice().reverse().forEach(function(x){ var d = mk('div'); d.append(mk('b', x.st, x.st === 'ok' ? 'Aprovada' : 'Não aprovada'), document.createTextNode(' · ' + (x.quando ? quando(x.quando) : '') + ' · por ' + quem(x.por) + (ops.length > 1 && x.pasta ? ' · logo: ' + curta(x.pasta) : '') + (x.obs ? ' · "' + x.obs + '"' : ''))); hi.appendChild(d); }); ap.appendChild(hi); }
     if (erroApv) ap.appendChild(mk('div', 'pp-msg erro', erroApv));
-    dir.append(kv, tw, ap); res.append(esq, dir); out.appendChild(res);
+    dir.append(kv, tw, ap, caixaMsg(p, logo)); res.append(esq, dir); out.appendChild(res);
   }
 
   // ---- lista de pedidos ----
@@ -1087,6 +1091,42 @@
   function avFoto(a, n){ teams('aprovador', '📷 <b>Foto do teste pronta para aprovar</b><br>' + axTxt(a) + '<br>' + n + (n > 1 ? ' fotos anexadas' : ' foto anexada') + ' por ' + esc(quem(user && user.email)) + '<br><a href="' + linkPer('anexos') + '">Abrir e aprovar</a>'); }
   function avResultado(a, st, obs){ teams('producao', (st === 'ok' ? '✅ <b>Logo aprovada</b> · pode seguir com a produção' : '❌ <b>Logo não aprovada</b>') + '<br>' + axTxt(a) + (obs ? '<br>Motivo/obs.: ' + esc(obs) : '') + '<br>Por ' + esc(quem(user && user.email)) + '<br><a href="' + linkPer(a.ped ? 'ped=' + a.ped : 'anexos') + '">Abrir</a>'); }
   function avPedido(p, st, logo, obs){ teams('producao', (st === 'ok' ? '✅ <b>Pedido aprovado</b> · pode seguir com a produção' : '❌ <b>Pedido com logo não aprovada</b>') + '<br><b>' + esc(logo || '—') + '</b> · pedido <b>' + esc(p) + '</b>' + (obs ? '<br>Obs.: ' + esc(obs) : '') + '<br>Por ' + esc(quem(user && user.email)) + '<br><a href="' + linkPer('ped=' + p) + '">Abrir o pedido</a>'); }
+  // ---- mensagem / alerta livre para a equipe ----
+  var MSG = {}, uM = null, MSGAVISO = null;
+  function todosAv(){ var A = AVS(), v = [].concat(A.producao || [], A.aprovador || []).filter(Boolean).map(function(e){ return String(e).trim().toLowerCase(); }); return v.filter(function(e, i){ return v.indexOf(e) === i; }); }
+  function avMsg(p, logo, txt){
+    var A = AVS(), eu = String(user && user.email || '').toLowerCase(), para = todosAv().filter(function(e){ return e !== eu; });
+    if (!A.url || !para.length) return Promise.resolve(false);
+    var html = '🔔 <b>Alerta do painel</b> · pedido <b>' + esc(p) + '</b>' + (logo ? ' · <b>' + esc(logo) + '</b>' : '') + '<br>' + esc(txt).replace(/\n/g, '<br>') + '<br>De ' + esc(quem(user && user.email)) + '<br><a href="' + linkPer('ped=' + p) + '">Abrir o pedido</a>';
+    return Promise.all(para.map(function(e){
+      return fetch(A.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ para: e, texto: html }) })
+        .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return true; })
+        .catch(function(err){ console.error('Alerta Teams não saiu', err); return false; });
+    })).then(function(r){ return r.some(Boolean); });
+  }
+  function caixaMsg(p, logo){
+    var bx = mk('div', 'pp-apv pp-mens'), tit = mk('div', 'pp-tit');
+    tit.append(mk('h3', '', '🔔 Mensagem para a equipe'), mk('span', 'pp-msg', 'chega no Teams de todos que recebem os avisos'));
+    var tx = mk('textarea'); tx.placeholder = 'Ex.: Nathielli, está faltando aprovar a logo deste pedido.'; tx.maxLength = 1000;
+    var m = mk('div', 'pp-msg'), bt = mk('button', 'pp-btn pri', 'Enviar alerta'); bt.type = 'button';
+    if (MSGAVISO && MSGAVISO.p === p) { m.className = 'pp-msg ' + MSGAVISO.c; m.textContent = MSGAVISO.t; }
+    bt.onclick = function(){
+      var t = tx.value.trim();
+      if (!t) { tx.classList.add('bad'); m.className = 'pp-msg erro'; m.textContent = 'Escreva a mensagem.'; tx.focus(); return; }
+      if (!AVS().url) { m.className = 'pp-msg erro'; m.textContent = 'O link do Teams ainda não está nos dados. Envie o zip de dados pelo Admin.'; return; }
+      tx.classList.remove('bad'); bt.disabled = true; m.className = 'pp-msg'; m.textContent = 'Enviando…';
+      avMsg(p, logo, t).then(function(ok){
+        if (!ok) { MSGAVISO = { p: p, t: 'Não consegui enviar no Teams. Tente de novo.', c: 'erro' }; m.className = 'pp-msg erro'; m.textContent = MSGAVISO.t; bt.disabled = false; return; }
+        tx.value = ''; MSGAVISO = { p: p, t: 'Alerta enviado!', c: 'ok' }; m.className = 'pp-msg ok'; m.textContent = 'Alerta enviado!'; bt.disabled = false;
+        db.collection('mensagens').add({ ped: p, txt: t.slice(0, 1000), por: user.email, quando: Date.now(), ts: firebase.firestore.FieldValue.serverTimestamp(), logo: logo || '' })
+          .catch(function(e){ console.error(e); MSGAVISO = { p: p, t: 'Alerta enviado no Teams (o histórico precisa ser liberado no Firebase).', c: 'ok' }; m.textContent = MSGAVISO.t; });
+      });
+    };
+    var ac = mk('div', 'pp-acoes'); ac.append(m, bt); bx.append(tit, tx, ac);
+    var h = MSG[p] || [];
+    if (h.length) { var hi = mk('div', 'pp-hist'); h.slice().reverse().forEach(function(x){ var d = mk('div'); d.append(mk('b', 'msg', 'Mensagem'), document.createTextNode(' · ' + (x.quando ? quando(x.quando) : '') + ' · de ' + quem(x.por) + ' · "' + x.txt + '"')); hi.appendChild(d); }); bx.appendChild(hi); }
+    return bx;
+  }
   // abre direto pelo link da mensagem: #personalizados&ped=123 ou #personalizados&anexos
   var HASHFEITO = false;
   function pelaHash(){
@@ -1101,7 +1141,8 @@
     dados: function(d){ D = d; mix(); indexar(); redesenha(); pelaHash(); },
     entrou: function(base, u){
       db = base; user = u; erroApv = '';
-      if (uL) uL(); if (uA) uA(); if (uX) uX();
+      if (uL) uL(); if (uA) uA(); if (uX) uX(); if (uM) uM();
+      uM = db.collection('mensagens').onSnapshot(function(s){ MSG = {}; s.docs.forEach(function(d){ var x = d.data(); (MSG[x.ped] = MSG[x.ped] || []).push(x); }); Object.keys(MSG).forEach(function(k){ MSG[k].sort(function(a, b){ return (a.quando || 0) - (b.quando || 0); }); }); redesenha(); }, function(e){ console.error(e); });
       uX = db.collection('anexos').onSnapshot(function(s){ var pri = AXVISTO === null; AX = s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }); erroAx = ''; mix(); if (pri) setTimeout(pelaHash, 50); if (pri) { AXVISTO = {}; AX.forEach(function(a){ if (a.st === 'teste') AXVISTO[a.id + '|' + (a.fotos || 0)] = 1; }); } redesenha(); }, function(e){ console.error(e); erroAx = e && e.code === 'permission-denied' ? 'Falta liberar os anexos no Firebase (regras). Fale com o Harley.' : 'Não consegui carregar os anexos.'; axDraw(); });
       uL = db.collection('logos').onSnapshot(function(s){ LOGOS = s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }); mix(); redesenha(); }, function(e){ console.error(e); });
       uA = db.collection('aprov').onSnapshot(function(s){
@@ -1110,7 +1151,7 @@
         erroApv = ''; redesenha();
       }, function(e){ console.error(e); erroApv = e && e.code === 'permission-denied' ? 'Falta liberar a aprovação no Firebase. Fale com o Harley.' : ''; redesenha(); });
     },
-    saiu: function(){ if (uL) uL(); if (uA) uA(); if (uX) uX(); uL = uA = uX = null; LOGOS = []; LG = []; AX = []; APV = {}; IMG = {}; }
+    saiu: function(){ if (uL) uL(); if (uA) uA(); if (uX) uX(); if (uM) uM(); uL = uA = uX = uM = null; MSG = {}; LOGOS = []; LG = []; AX = []; APV = {}; IMG = {}; }
   };
 })();
 </script>
