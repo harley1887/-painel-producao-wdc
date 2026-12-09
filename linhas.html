@@ -621,7 +621,7 @@
     FUT = {}; FEI = {}; ULT = {}; PMEMO = {}; var h = hoje();
     (D && D.apont || []).forEach(function(r){
       var p = String(r.pedido || '').trim(); if (!/^\d{4,}$/.test(p)) return; var k = p + '|' + String(r.cod_pa || '').trim();
-      if (r.fim) { FEI[k] = 1; if (!ULT[p] || r.data > ULT[p]) ULT[p] = r.data; } else if (r.data >= h) FUT[k] = 1;
+      if (r.fim) { FEI[k] = 1; var c0 = String(r.cod_pa || '').trim(), U = ULT[p] = ULT[p] || {}; if (!U[c0] || r.data > U[c0]) U[c0] = r.data; } else if (r.data >= h) FUT[k] = 1;
     });
   }
   // produtos do pedido que ainda vão ser produzidos (base: lançamentos futuros; senão a data de fim do PCP)
@@ -639,15 +639,8 @@
   }
   function linhasDo(p){ var pe = pendentes(p); return pe.length ? pe : (PED[p] || []); }
   // aprovações que valem para o que falta produzir (as do produto já feito em outro dia não contam)
-  function aprovs(p){
-    var h = APV[p] || [], pe = pendentes(p); if (!pe.length) return h;
-    var cods = pe.map(function(r){ return String(r.cod_pa || '').trim(); }), u = ULT[p] || '';
-    return h.filter(function(x){
-      var cs = [].concat(x.cods || [], x.cod ? [x.cod] : []).map(String), okc = !cs.length || cs.some(function(z){ return cods.indexOf(z) >= 0; });
-      var dq = x.quando ? (function(t){ var d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); })(x.quando) : '';
-      return okc && (!u || !dq || dq >= u);
-    });
-  }
+  // aprovação vale para o pedido inteiro (mesmo número de pedido); outro pedido precisa da sua própria aprovação
+  function aprovs(p){ return APV[p] || []; }
   function situ(p){ var h = aprovs(p); return h.length ? h[h.length - 1].st : 'ag'; }
   function logoDo(p){ var L = linhasDo(p), nome = ''; L.some(function(r){ nome = nomeLogo(r.modelo); return !!nome; }); return nome; }
   var FMEMO = {};
