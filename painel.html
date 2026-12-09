@@ -2623,13 +2623,8 @@ html,body{margin:0;background:#0b0b0f;}
   // prioridade (Firestore prioridade/fila, a mesma da tela do comercial), status da logo (aprov) e filtros por coluna
   let FPRIO = [], FCF = {}, FERR = '', APVP = {};
   function salvarPrioF(lst) { FPRIO = lst; drawFut(); if (!FB.prio) return; FB.prio.set({ lista: lst, por: FB.email, quando: Date.now() }).catch((e) => { console.error(e); FERR = /permission/i.test(String(e && (e.code || e.message))) ? 'Falta liberar a prioridade no Firebase (regras). ' : 'Não salvou a prioridade. '; drawFut(); }); }
-  function stLogo(p, cod, D) {
-    const L = APVP[p] || []; if (!L.length) return 'ag';
-    let u = ''; (D.apont || []).forEach((r) => { if (r.fim && String(r.pedido || '').trim() === p && r.data > u) u = r.data; });
-    const dia = (t) => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
-    const v = L.filter((x) => { const cs = [].concat(x.cods || [], x.cod ? [x.cod] : []).map(String); return (!cs.length || cs.indexOf(String(cod)) >= 0) && (!u || !x.quando || dia(x.quando) >= u); });
-    return v.length ? v[v.length - 1].st : 'ag';
-  }
+  // aprovação vale para o pedido inteiro (mesmo número de pedido); outro pedido precisa da sua própria aprovação
+  function stLogo(p) { const L = APVP[p] || []; return L.length ? L[L.length - 1].st : 'ag'; }
   function drawFut() {
     const tb = $('fu-tb'); if (!tb) return;
     const D = window.WD_DADOS || {}; if (!D.apont) { tb.replaceChildren(); return; }
