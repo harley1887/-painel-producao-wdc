@@ -2531,6 +2531,9 @@ html,body{margin:0;background:#0b0b0f;}
   function nomeLogoP(desc){
     var s = String(desc || '').replace(/\s+/g, ' ').trim(), m = s.match(/SERIGRAF(?:IA|ADO|ADA)\s+(.+)$/i);
     if (m) return m[1].trim();
+    // "AW3 -ONE 5G - PERSONALIZADO - RJNET - AWIRE": o nome da logo vem entre traços depois de PERSONALIZADO
+    m = s.match(/PERSONALIZAD[OA]S?\s+-\s+([A-Z][A-Z .&]*[A-Z.])(?:\s+-\s+|$)/);
+    if (m && !/\b(ONU|TERMINAL|ROTEADOR|PERSONALIZAD[OA]S?|NOKIA|HUAWEI|TP|LINK|FIBERHOME|AWIRE|ZTE|INTELBRAS)\b/.test(m[1]) && m[1].split(' ').length <= 4) return m[1].trim();
     // sem SERIGRAFIA: o nome da logo vem no fim, depois da marca/modelo (ex.: "... AX3000 NOKIA IBI", "... GPON QUICKNET")
     m = s.match(/^.*\b(?:NOKIA|HUAWEI|TP-?LINK|FIBERHOME|AWIRE|GIGA|GPON|LOCAL)\s+(.+)$/i); if (!m) return '';
     var n = m[1].trim().replace(/^PERSONALIZAD[OA]S?\s+/i, ''), w = n.split(' ');
