@@ -1,0 +1,77 @@
+<!doctype html><html lang="pt-br"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prévia globo WDC</title>
+<style>
+body{margin:0;background:#0b0b10;color:#ececf1;font-family:Inter,Segoe UI,Arial,sans-serif}
+.wrap{position:relative;z-index:1;padding:16px 18px}
+h1{margin:0;font-size:24px}.sub{color:#8f94a3;font-size:13px;margin:2px 0 14px}
+.tabs{display:inline-flex;gap:6px;background:rgba(20,20,28,.7);border:1px solid #2a2a33;border-radius:12px;padding:6px;margin-bottom:16px}
+.tabs b,.tabs span{padding:8px 14px;border-radius:8px;font-size:14px}.tabs b{background:#24243a}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card{background:rgba(22,22,30,.62);backdrop-filter:blur(3px);border:1px solid #2a2a33;border-left:4px solid #1ed99b;border-radius:12px;padding:16px;min-height:190px}
+.card.off{border-left-color:#2a2a33;color:#8f94a3}.card h3{margin:0 0 6px}.pill{float:right;font-size:12px;background:#1d2a4a;color:#7fb2ff;padding:3px 8px;border-radius:8px}
+.bar{height:6px;background:#2a2a33;border-radius:4px;margin:26px 0 10px}.bar i{display:block;height:100%;width:55%;background:#1ed99b;border-radius:4px}
+.t{color:#1ed99b;font-weight:700;text-align:right}
+.box{margin-top:18px;background:rgba(22,22,30,.62);backdrop-filter:blur(3px);border:1px solid #2a2a33;border-radius:12px;padding:16px;min-height:200px}
+</style></head><body>
+<div class="wrap"><h1>● Em produção</h1><div class="sub">3 linhas produzindo · prévia do fundo com o globo WDC</div>
+<div class="tabs"><b>Em produção</b><span>Personalizados</span></div>
+<div class="grid">
+<div class="card off"><h3>Linha 01</h3><br>Sem OP em produção no momento</div>
+<div class="card"><span class="pill">Produzindo P/ Estoque</span><h3>Linha 02</h3><b>OP 84404301001 · 2.400 peças</b><div class="sub">3800206 · HUAWEI EBG ISP ROTEADOR WIFI K562E-10</div><div class="bar"><i></i></div><div class="t">termina 14:51</div></div>
+<div class="card"><span class="pill">Produzindo P/ Estoque</span><h3>Linha 03</h3><b>OP 84404401001 · 2.400 peças</b><div class="sub">3800206 · HUAWEI EBG ISP ROTEADOR WIFI K562E-10</div><div class="bar"><i style="width:45%"></i></div><div class="t">termina 15:40</div></div>
+<div class="card"><span class="pill">Produzindo P/ Estoque</span><h3>Linha 04</h3><b>OP 84404601001 · 2.200 peças</b><div class="sub">3800206 · HUAWEI EBG ISP ROTEADOR WIFI K562E-10</div><div class="bar"><i style="width:35%"></i></div><div class="t">termina 15:52</div></div>
+</div>
+<div class="box"><b>Lançamentos futuros (OPs programadas)</b><div class="sub">Nenhuma OP programada nesse período.</div></div>
+</div>
+<script>
+// Globo WDC: canvas de fundo, girando, com conexões entre cidades
+(function(){
+  var cv = document.createElement('canvas'); cv.id = 'wdc-globo';
+  cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;';
+  document.body.prepend(cv);
+  var ctx = cv.getContext('2d'), W, H, R, CX, CY, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  function tam(){ W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); R = Math.min(W, H) * 0.42; CX = W * 0.5; CY = H * 0.56; }
+  addEventListener('resize', tam); tam();
+  // pontos da esfera (malha de Fibonacci)
+  var N = 1400, P = [];
+  for (var i = 0; i < N; i++){ var y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), t = i * 2.39996323; P.push([Math.cos(t) * r, y, Math.sin(t) * r]); }
+  function ll(lat, lon){ var a = lat * Math.PI / 180, b = -lon * Math.PI / 180; return [Math.cos(a) * Math.cos(b), Math.sin(a), Math.cos(a) * Math.sin(b)]; }
+  var C = { ilh: ll(-14.79, -39.05), ssa: ll(-12.97, -38.5), sp: ll(-23.55, -46.63), rj: ll(-22.9, -43.2), mia: ll(25.76, -80.19), ny: ll(40.71, -74), lis: ll(38.72, -9.14), esp: ll(60.2, 24.65), shz: ll(22.54, 114.06), bog: ll(4.71, -74.07), mad: ll(40.4, -3.7) };
+  var HUB = C.ilh, LIG = [['ilh','ssa'],['ilh','sp'],['ilh','rj'],['sp','mia'],['ilh','lis'],['lis','esp'],['ilh','shz'],['mia','ny'],['sp','bog'],['lis','mad'],['ny','esp'],['shz','esp']];
+  function arco(a, b){ var pts = [], d = Math.acos(Math.max(-1, Math.min(1, a[0]*b[0]+a[1]*b[1]+a[2]*b[2]))), h = 0.08 + d * 0.12;
+    for (var k = 0; k <= 48; k++){ var t = k / 48, s = Math.sin(d), w1 = Math.sin((1 - t) * d) / s, w2 = Math.sin(t * d) / s, e = 1 + h * Math.sin(Math.PI * t);
+      pts.push([(a[0]*w1 + b[0]*w2) * e, (a[1]*w1 + b[1]*w2) * e, (a[2]*w1 + b[2]*w2) * e]); } return pts; }
+  var ARC = LIG.map(function(l, i){ return { p: arco(C[l[0]], C[l[1]]), off: i * 0.13 }; });
+  var tilt = 0.32, ang = 2.2;
+  function rot(v){ var ca = Math.cos(ang), sa = Math.sin(ang), x = v[0]*ca + v[2]*sa, z = -v[0]*sa + v[2]*ca, ct = Math.cos(tilt), st = Math.sin(tilt), y = v[1]*ct - z*st; z = v[1]*st + z*ct; return [CX + x * R, CY - y * R, z]; }
+  var t0 = performance.now(), reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function quadro(now){
+    var dt = (now - t0) / 1000; t0 = now; if (!reduz) ang += dt * 0.06;
+    ctx.clearRect(0, 0, W, H);
+    // brilho atrás do globo
+    var g = ctx.createRadialGradient(CX, CY, R * 0.2, CX, CY, R * 1.35); g.addColorStop(0, 'rgba(47,140,255,0.16)'); g.addColorStop(1, 'rgba(47,140,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(CX, CY, R * 1.35, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(47,140,255,0.3)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(CX, CY, R, 0, 7); ctx.stroke();
+    // pontos
+    for (var i = 0; i < N; i++){ var q = rot(P[i]); if (q[2] < -0.05) continue; ctx.fillStyle = 'rgba(120,180,255,' + (0.16 + q[2] * 0.5).toFixed(3) + ')'; ctx.fillRect(q[0] - 1, q[1] - 1, 2, 2); }
+    // conexões
+    var T = now / 1000;
+    ARC.forEach(function(a){
+      var pr = a.p.map(rot); ctx.lineWidth = 1.6;
+      for (var k = 1; k < pr.length; k++){ if (pr[k][2] < 0 || pr[k-1][2] < 0) continue; ctx.strokeStyle = 'rgba(30,217,155,' + (0.25 + pr[k][2] * 0.55).toFixed(3) + ')'; ctx.beginPath(); ctx.moveTo(pr[k-1][0], pr[k-1][1]); ctx.lineTo(pr[k][0], pr[k][1]); ctx.stroke(); }
+      var f = ((T * 0.25 + a.off) % 1), j = Math.floor(f * (pr.length - 1)), q = pr[j];
+      if (q[2] > 0){ ctx.fillStyle = 'rgba(30,217,155,' + (0.4 + q[2] * 0.6).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(q[0], q[1], 2.4, 0, 7); ctx.fill(); }
+    });
+    // cidades
+    Object.keys(C).forEach(function(k){ var q = rot(C[k]); if (q[2] < 0) return; var hub = k === 'ilh', pul = hub ? 4 + 3 * Math.abs(Math.sin(T * 2)) : 2.4;
+      ctx.fillStyle = hub ? 'rgba(47,140,255,0.95)' : 'rgba(120,180,255,' + (0.4 + q[2] * 0.5).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(q[0], q[1], hub ? 3.5 : 2.2, 0, 7); ctx.fill();
+      if (hub){ ctx.strokeStyle = 'rgba(47,140,255,0.5)'; ctx.beginPath(); ctx.arc(q[0], q[1], pul + 3, 0, 7); ctx.stroke(); } });
+    // marca WDC no centro
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '800 ' + Math.round(R * 0.34) + 'px Inter, Segoe UI, Arial, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.fillText('WDC', CX, CY - R * 0.04);
+    ctx.font = '600 ' + Math.round(R * 0.07) + 'px Inter, Segoe UI, Arial, sans-serif'; ctx.fillStyle = 'rgba(120,180,255,0.22)'; ctx.fillText('N E T W O R K S', CX, CY + R * 0.2);
+    ctx.restore();
+    requestAnimationFrame(quadro);
+  }
+  requestAnimationFrame(quadro);
+})();
+</script></body></html>
