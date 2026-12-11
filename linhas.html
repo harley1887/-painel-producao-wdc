@@ -225,6 +225,10 @@
 .pp-mens { margin-top: 12px; border-color: #3a3320; }
 .pp-mens .pp-tit .pp-msg { font-size: 12px; }
 .pp-hist b.msg { color: #fbbf24; }
+
+html, body { background: #0b0b0f; }
+#tela { background: transparent; position: relative; z-index: 1; }
+#pg-lin .lv-card { background: rgba(23,23,29,.72); backdrop-filter: blur(2px); }
 </style>
 </head>
 <body>
@@ -1149,6 +1153,62 @@
     },
     saiu: function(){ if (uL) uL(); if (uA) uA(); if (uX) uX(); if (uM) uM(); uL = uA = uX = uM = null; MSG = {}; LOGOS = []; LG = []; AX = []; APV = {}; IMG = {}; }
   };
+})();
+</script>
+<script>
+// Globo WDC: canvas de fundo, girando, com conexões entre cidades
+(function(){
+  var cv = document.createElement('canvas'); cv.id = 'wdc-globo';
+  cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;';
+  document.body.prepend(cv);
+  var ctx = cv.getContext('2d'), W, H, R, CX, CY, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  function tam(){ W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); R = Math.min(W, H) * 0.42; CX = W * 0.5; CY = H * 0.56; }
+  addEventListener('resize', tam); tam();
+  // pontos da esfera (malha de Fibonacci)
+  var N = 1400, P = [];
+  for (var i = 0; i < N; i++){ var y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), t = i * 2.39996323; P.push([Math.cos(t) * r, y, Math.sin(t) * r]); }
+  function ll(lat, lon){ var a = lat * Math.PI / 180, b = -lon * Math.PI / 180; return [Math.cos(a) * Math.cos(b), Math.sin(a), Math.cos(a) * Math.sin(b)]; }
+  var C = { ilh: ll(-14.79, -39.05), ssa: ll(-12.97, -38.5), sp: ll(-23.55, -46.63), rj: ll(-22.9, -43.2), mia: ll(25.76, -80.19), ny: ll(40.71, -74), lis: ll(38.72, -9.14), esp: ll(60.2, 24.65), shz: ll(22.54, 114.06), bog: ll(4.71, -74.07), mad: ll(40.4, -3.7) };
+  var HUB = C.ilh, LIG = [['ilh','ssa'],['ilh','sp'],['ilh','rj'],['sp','mia'],['ilh','lis'],['lis','esp'],['ilh','shz'],['mia','ny'],['sp','bog'],['lis','mad'],['ny','esp'],['shz','esp']];
+  function arco(a, b){ var pts = [], d = Math.acos(Math.max(-1, Math.min(1, a[0]*b[0]+a[1]*b[1]+a[2]*b[2]))), h = 0.08 + d * 0.12;
+    for (var k = 0; k <= 48; k++){ var t = k / 48, s = Math.sin(d), w1 = Math.sin((1 - t) * d) / s, w2 = Math.sin(t * d) / s, e = 1 + h * Math.sin(Math.PI * t);
+      pts.push([(a[0]*w1 + b[0]*w2) * e, (a[1]*w1 + b[1]*w2) * e, (a[2]*w1 + b[2]*w2) * e]); } return pts; }
+  var ARC = LIG.map(function(l, i){ return { p: arco(C[l[0]], C[l[1]]), off: i * 0.13 }; });
+  var tilt = 0.32, ang = 2.2;
+  function rot(v){ var ca = Math.cos(ang), sa = Math.sin(ang), x = v[0]*ca + v[2]*sa, z = -v[0]*sa + v[2]*ca, ct = Math.cos(tilt), st = Math.sin(tilt), y = v[1]*ct - z*st; z = v[1]*st + z*ct; return [CX + x * R, CY - y * R, z]; }
+  var t0 = performance.now(), reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function visivel(){ var t = document.getElementById('tela'), b = document.getElementById('tb-lin'); return !!(t && t.classList.contains('on') && (!b || b.classList.contains('on'))); }
+  function quadro(now){
+    var dt = (now - t0) / 1000; t0 = now;
+    if (!visivel()) { cv.style.display = 'none'; requestAnimationFrame(quadro); return; }
+    cv.style.display = ''; if (!reduz) ang += dt * 0.06;
+    ctx.clearRect(0, 0, W, H);
+    // brilho atrás do globo
+    var g = ctx.createRadialGradient(CX, CY, R * 0.2, CX, CY, R * 1.35); g.addColorStop(0, 'rgba(47,140,255,0.16)'); g.addColorStop(1, 'rgba(47,140,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(CX, CY, R * 1.35, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(47,140,255,0.3)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(CX, CY, R, 0, 7); ctx.stroke();
+    // pontos
+    for (var i = 0; i < N; i++){ var q = rot(P[i]); if (q[2] < -0.05) continue; ctx.fillStyle = 'rgba(120,180,255,' + (0.16 + q[2] * 0.5).toFixed(3) + ')'; ctx.fillRect(q[0] - 1, q[1] - 1, 2, 2); }
+    // conexões
+    var T = now / 1000;
+    ARC.forEach(function(a){
+      var pr = a.p.map(rot); ctx.lineWidth = 1.6;
+      for (var k = 1; k < pr.length; k++){ if (pr[k][2] < 0 || pr[k-1][2] < 0) continue; ctx.strokeStyle = 'rgba(30,217,155,' + (0.25 + pr[k][2] * 0.55).toFixed(3) + ')'; ctx.beginPath(); ctx.moveTo(pr[k-1][0], pr[k-1][1]); ctx.lineTo(pr[k][0], pr[k][1]); ctx.stroke(); }
+      var f = ((T * 0.25 + a.off) % 1), j = Math.floor(f * (pr.length - 1)), q = pr[j];
+      if (q[2] > 0){ ctx.fillStyle = 'rgba(30,217,155,' + (0.4 + q[2] * 0.6).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(q[0], q[1], 2.4, 0, 7); ctx.fill(); }
+    });
+    // cidades
+    Object.keys(C).forEach(function(k){ var q = rot(C[k]); if (q[2] < 0) return; var hub = k === 'ilh', pul = hub ? 4 + 3 * Math.abs(Math.sin(T * 2)) : 2.4;
+      ctx.fillStyle = hub ? 'rgba(47,140,255,0.95)' : 'rgba(120,180,255,' + (0.4 + q[2] * 0.5).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(q[0], q[1], hub ? 3.5 : 2.2, 0, 7); ctx.fill();
+      if (hub){ ctx.strokeStyle = 'rgba(47,140,255,0.5)'; ctx.beginPath(); ctx.arc(q[0], q[1], pul + 3, 0, 7); ctx.stroke(); } });
+    // marca WDC no centro
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '800 ' + Math.round(R * 0.34) + 'px Inter, Segoe UI, Arial, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.fillText('WDC', CX, CY - R * 0.04);
+    ctx.font = '600 ' + Math.round(R * 0.07) + 'px Inter, Segoe UI, Arial, sans-serif'; ctx.fillStyle = 'rgba(120,180,255,0.22)'; ctx.fillText('N E T W O R K S', CX, CY + R * 0.2);
+    ctx.restore();
+    requestAnimationFrame(quadro);
+  }
+  requestAnimationFrame(quadro);
 })();
 </script>
 </body>
