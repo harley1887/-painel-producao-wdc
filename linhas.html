@@ -263,7 +263,9 @@ body.tv .tv-hora { display: block; }
 .tv-hora div { color: #cfe9f2; font-size: 2vh; text-transform: capitalize; }
 /* cenas */
 body.tv #grid, body.tv #pg-lin > section.lv-card { animation: tvIn .8s ease both; }
-body.tv.tv-c0 #pg-lin > section.lv-card, body.tv.tv-c1 #grid, body.tv.tv-c2 #grid, body.tv.tv-c2 #pg-lin > section.lv-card { display: none !important; }
+body.tv.tv-c0 #pg-lin > section.lv-card, body.tv.tv-c1 #grid, body.tv.tv-c1 #pg-lin > section.lv-card, body.tv.tv-c2 #grid, body.tv.tv-c3 #grid, body.tv.tv-c3 #pg-lin > section.lv-card { display: none !important; }
+.tv-feitas { display: none; }
+body.tv.tv-c1 .tv-feitas { display: block; animation: tvIn .8s ease both; margin-top: 2vh; }
 @keyframes tvIn { from { opacity: 0; transform: translateY(2vh); } to { opacity: 1; transform: none; } }
 /* cena 1: linhas grandes */
 body.tv #grid { grid-template-columns: repeat(4, 1fr); gap: 1.6vw; min-height: 72vh; margin-top: 2vh; }
@@ -288,7 +290,7 @@ body.tv .lv-tb td { padding-top: 1.6vh; padding-bottom: 1.6vh; }
 body.tv .lv-tb tr > :nth-child(4), body.tv .lv-tb tr > :nth-child(8), body.tv .lv-tb tr > :nth-child(9), body.tv .lv-tb tr > :nth-child(13) { display: none; }
 /* cena 3: globo */
 .tv-marca { position: fixed; inset: 0; z-index: 2; display: none; place-items: center; text-align: center; pointer-events: none; }
-body.tv.tv-c2 .tv-marca { display: grid; animation: tvIn 1.2s ease both; }
+body.tv.tv-c3 .tv-marca { display: grid; animation: tvIn 1.2s ease both; }
 .tv-marca h1 { margin: 0; font-size: 15vh; font-weight: 900; letter-spacing: .06em; color: #fff; text-shadow: 0 0 40px rgba(0,229,255,.8), 0 0 90px rgba(0,229,255,.4); }
 .tv-marca p { margin: 1vh 0 0; font-size: 3.4vh; letter-spacing: .5em; color: #39ff14; text-shadow: 0 0 16px rgba(57,255,20,.7); }
 .tv-marca span { display: block; margin-top: 3vh; font-size: 2.6vh; color: #cfe9f2; letter-spacing: .08em; }
@@ -301,6 +303,27 @@ body.tv .tv-base { display: flex; }
 .tv-pt i b { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #00e5ff, #39ff14); }
 body.tv #pg-lin .lt .t { flex-wrap: wrap; gap: 1vh .8vw; }
 body.tv #pg-lin .lt .t > span:first-child { white-space: nowrap; }
+
+/* cena concluídas hoje */
+.tv-feitas .tv-tit { margin: 0 0 2vh; font-size: 3.4vh; color: #cfe9f2; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.tv-kpis { display: flex; gap: 1.4vw; margin-bottom: 2.4vh; }
+.tv-kpi { flex: 1; background: rgba(4,18,24,.6); backdrop-filter: blur(5px); border: 1px solid rgba(0,229,255,.3); border-radius: 1.6vh; padding: 1.6vh 1.4vw; box-shadow: 0 0 22px rgba(0,229,255,.12); text-shadow: 0 1px 3px #000; }
+.tv-kpi div { color: #cfe9f2; font-size: 1.8vh; text-transform: uppercase; letter-spacing: .06em; }
+.tv-kpi b { display: block; font-size: 5vh; font-weight: 800; color: #fff; line-height: 1.15; text-shadow: 0 0 14px rgba(0,229,255,.5); }
+.tv-kpi b.v { color: #39ff14; text-shadow: 0 0 16px rgba(57,255,20,.6); }
+.tv-kpi small { color: #cfe9f2; font-size: 1.8vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.tv-tb { width: 100%; border-collapse: separate; border-spacing: 0 .9vh; font-size: 2.3vh; }
+.tv-tb th { text-align: left; color: #cfe9f2; font-weight: 600; font-size: 1.8vh; padding: 0 1vw; text-transform: uppercase; letter-spacing: .05em; }
+.tv-tb th.n, .tv-tb td.n { text-align: right; }
+.tv-tb td { background: rgba(4,18,24,.6); backdrop-filter: blur(5px); padding: 1.2vh 1vw; border-top: 1px solid rgba(0,229,255,.25); border-bottom: 1px solid rgba(0,229,255,.25); text-shadow: 0 1px 3px #000; }
+.tv-tb td:first-child { border-left: .5vw solid #39ff14; border-radius: 1.4vh 0 0 1.4vh; }
+.tv-tb td:last-child { border-right: 1px solid rgba(0,229,255,.25); border-radius: 0 1.4vh 1.4vh 0; }
+.tv-tb .l { font-weight: 800; font-size: 3vh; }
+.tv-tb .q { font-weight: 800; color: #39ff14; }
+.tv-tb .d { color: #cfe9f2; font-size: 2vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 26vw; }
+.tv-tb .pd { color: #fbbf24; font-weight: 700; }
+.tv-ok { display: inline-block; white-space: nowrap; font-size: 1.8vh; font-weight: 800; color: #0b1a06; background: #39ff14; border-radius: 99px; padding: .3vh .8vw; box-shadow: 0 0 10px rgba(57,255,20,.6); text-shadow: none; }
+.tv-mais { color: #cfe9f2; font-size: 1.9vh; text-align: right; margin-top: .4vh; }
 /* caixinhas com o nome da logo (serigrafia) */
 .est.comlogo { height: 40px; }
 .cena:has(.est.comlogo) { height: 82px; }
@@ -479,6 +502,23 @@ body.tv #pg-lin .lt .t > span:first-child { white-space: nowrap; }
     var o = VPC[p + '|' + cod], vu = bl && bl.u > 0 ? bl.u : (o && o.vu > 0 ? o.vu : 0), aprox = false; if (!vu && VCOD[String(cod)]) { vu = VCOD[String(cod)]; aprox = true; }
     return { ped: p, vu: vu, aprox: aprox, tot: vu * (Number(qtd) || 0), vend: (bl && bl.vend) || (o && o.vend) || window.WDV(p), cli: (bl && bl.cli) || window.WDC(p) };
   }
+  // OPs concluídas hoje (para a TV): lançamentos salvos de hoje + apontamentos da planilha de hoje com fim
+  window.WDFEITAS = function(){
+    var h = hoje(), vis = {}, out = [], prog = {};
+    function add(r, fonte){
+      if (!r || r.data !== h || !r.fim) return;
+      var lin = Number(r.linha), op = String(r.op || '').trim(), k = lin + '|' + op + '|' + String(r.ini || '').slice(0, 5);
+      if (vis[k]) return; vis[k] = 1;
+      var cod = String(r.cod || r.cod_pa || '').trim(), q = Math.max(0, (Number(r.qtd) || 0) - (Number(r.sem) || 0));
+      var desc = r.desc || DESC[cod] || '', sg = ehSerig(h, lin, cod, desc, r.pers || r.cli), ip = infoPed(h, lin, cod, r.ped || r.pedido, q, op);
+      var nome = sg ? ((window.WDNL && window.WDNL(desc)) || ip.cli || r.cli || '') : '';
+      out.push({ lin: lin, op: op, cod: cod, desc: desc, q: q, ini: String(r.ini || '').slice(0, 5), fim: String(r.fim || '').slice(0, 5), ped: ip.ped || '', cli: ip.cli || r.cli || '', sg: sg, logo: nome });
+    }
+    (LC || []).forEach(function(r){ add(r); });
+    ((D && D.apont) || []).forEach(function(r){ if (r.data === h) prog[Number(r.linha) + '|' + String(r.op || '').trim()] = 1; add({ data: r.data, linha: r.linha, op: r.op, cod: r.cod_pa, qtd: r.qtd, sem: 0, ini: r.inicio, fim: r.fim, pedido: r.pedido }); });
+    out.sort(function(a, b){ return a.fim < b.fim ? 1 : a.fim > b.fim ? -1 : 0; });
+    return { lista: out, programadas: Object.keys(prog).length };
+  };
   function carregar(){
     db.collection('painel').doc('meta').get().then(function(m){
       if (!m.exists) throw new Error('vazio'); var meta = m.data(); if (D && meta.gerado === GER) return null;
@@ -1329,29 +1369,64 @@ window.WDCX = function(est, x, sg, ip){
 </script>
 <script>
 // Modo apresentação para TV: abrir linhas.html#tv
+// cenas: 0 Em produção (60s) · 1 Concluídas hoje (20s) · 2 Próximas OPs (20s) · 3 WDC no mundo (10s)
 (function(){
-  var TEMPOS = [60, 20, 10], cena = -1, t0 = 0, ligado = false, raf = 0, wl = null;
+  var TEMPOS = [60, 20, 20, 10], NOMES = ['Em produção', 'Concluídas hoje', 'Próximas OPs', 'WDC no mundo'];
+  var cena = -1, t0 = 0, ligado = false, raf = 0, wl = null;
+  var nf = new Intl.NumberFormat('pt-BR');
   function el(t, id, cls, tx){ var e = document.createElement(t); if (id) e.id = id; if (cls) e.className = cls; if (tx != null) e.textContent = tx; return e; }
   function montar(){
     if (document.getElementById('tv-base')) return;
     var top = document.querySelector('.lv-top'), h = el('div', 'tv-hora', 'tv-hora'); h.append(el('b', 'tv-h'), el('div', 'tv-d')); if (top) top.appendChild(h);
     var m = el('div', 'tv-marca', 'tv-marca'), mi = el('div'); mi.append(el('h1', '', '', 'WDC'), el('p', '', '', 'NETWORKS'), el('span', '', '', 'Ilhéus conectada ao mundo')); m.appendChild(mi); document.body.appendChild(m);
+    var pg = document.getElementById('pg-lin'); if (pg) pg.appendChild(el('section', 'tv-feitas', 'tv-feitas'));
     var b = el('div', 'tv-base', 'tv-base');
-    ['Em produção', 'Próximas OPs', 'WDC no mundo'].forEach(function(n, i){ var p = el('div', 'tv-p' + i, 'tv-pt', n), bar = el('i'); bar.appendChild(el('b')); p.appendChild(bar); b.appendChild(p); });
+    NOMES.forEach(function(n, i){ var p = el('div', 'tv-p' + i, 'tv-pt', n), bar = el('i'); bar.appendChild(el('b')); p.appendChild(bar); b.appendChild(p); });
     document.body.appendChild(b);
   }
+  function feitas(){ try { return window.WDFEITAS ? window.WDFEITAS() : { lista: [], programadas: 0 }; } catch (e) { console.error(e); return { lista: [], programadas: 0 }; } }
   function temFila(){ var tb = document.getElementById('lc-tb'); if (!tb) return false; return [].some.call(tb.rows, function(r){ return r.cells.length > 3; }); }
+  function kpi(t, v, s, verde){ var k = el('div', '', 'tv-kpi'); k.append(el('div', '', '', t), el('b', '', verde ? 'v' : '', v), el('small', '', '', s)); return k; }
+  function desenhaFeitas(){
+    var box = document.getElementById('tv-feitas'); if (!box) return;
+    var F = feitas(), L = F.lista; box.replaceChildren();
+    var tot = 0, porLin = {}, ser = 0, cli = {};
+    L.forEach(function(x){ tot += x.q; porLin[x.lin] = (porLin[x.lin] || 0) + x.q; if (x.sg) { ser += x.q; if (x.logo) cli[x.logo] = 1; } });
+    var top = Object.keys(porLin).sort(function(a, b){ return porLin[b] - porLin[a]; })[0];
+    var ops = {}; L.forEach(function(x){ ops[x.lin + '|' + x.op] = 1; }); var nOps = Object.keys(ops).length;
+    box.appendChild(el('h2', '', 'tv-tit', '✔ OPs concluídas hoje'));
+    var ks = el('div', '', 'tv-kpis');
+    ks.append(kpi('Peças produzidas hoje', nf.format(tot), 'até agora · atualiza sozinho', true),
+      kpi('OPs concluídas', String(nOps), F.programadas ? 'de ' + F.programadas + ' programadas' : 'hoje'),
+      kpi('Linha destaque', top ? 'L' + String(top).padStart(2, '0') : '—', top ? nf.format(porLin[top]) + ' peças' : ''),
+      kpi('Serigrafia', nf.format(ser), Object.keys(cli).slice(0, 3).join(' · ') || 'nenhuma hoje'));
+    box.appendChild(ks);
+    var tb = el('table', '', 'tv-tb'), th = el('thead'), tr0 = el('tr');
+    ['Linha', 'OP', 'Produto', 'Pedido', 'Feito', 'Horário', 'Situação'].forEach(function(n, i){ tr0.appendChild(el('th', '', i === 4 || i === 6 ? 'n' : '', n)); }); th.appendChild(tr0); tb.appendChild(th);
+    var bd = el('tbody');
+    L.slice(0, 5).forEach(function(x){
+      var tr = el('tr'), pr = el('td'); pr.append(el('b', '', '', x.cod || '—'), el('div', '', 'd', x.desc || ''));
+      var ped = el('td', '', x.ped ? 'pd' : '', x.ped ? x.ped + (x.logo || x.cli ? ' · ' + (x.logo || x.cli) : '') : 'Estoque');
+      var st = el('td', '', 'n'); st.appendChild(el('span', '', 'tv-ok', '✓ Concluída'));
+      tr.append(el('td', '', 'l', 'L' + String(x.lin).padStart(2, '0')), el('td', '', '', x.op), pr, ped, el('td', '', 'n q', nf.format(x.q)), el('td', '', '', x.ini + ' – ' + x.fim), st);
+      bd.appendChild(tr);
+    });
+    tb.appendChild(bd); box.appendChild(tb);
+    if (L.length > 5) box.appendChild(el('div', '', 'tv-mais', 'mostrando as 5 últimas · mais ' + (L.length - 5) + ' concluída' + (L.length - 5 > 1 ? 's' : '') + ' hoje'));
+  }
   function mostra(k){
-    if (k === 1 && !temFila()) k = 2; // sem OP programada: pula a fila
+    if (k === 1 && !feitas().lista.length) k = 2; // nada concluído ainda: pula
+    if (k === 2 && !temFila()) k = 3;              // sem OP programada: pula
     cena = k; t0 = performance.now();
-    document.body.classList.remove('tv-c0', 'tv-c1', 'tv-c2'); document.body.classList.add('tv-c' + k);
-    window.WDC_ZOOM = k === 2 ? 1.35 : 1; window.WDC_CY = k === 2 ? 0.5 : 0.56; window.WDC_SEM_TEXTO = k === 2; window.WDC_TAM = 1;
+    if (k === 1) desenhaFeitas();
+    document.body.classList.remove('tv-c0', 'tv-c1', 'tv-c2', 'tv-c3'); document.body.classList.add('tv-c' + k);
+    window.WDC_ZOOM = k === 3 ? 1.35 : 1; window.WDC_CY = k === 3 ? 0.5 : 0.56; window.WDC_SEM_TEXTO = k === 3; window.WDC_TAM = 1;
   }
   function tick(now){
     if (!ligado) return;
     var d = TEMPOS[cena] * 1000, f = Math.min(1, (now - t0) / d);
-    for (var j = 0; j < 3; j++){ var b = document.querySelector('#tv-p' + j + ' b'); if (b) b.style.width = (j < cena ? 100 : j === cena ? f * 100 : 0) + '%'; var p = document.getElementById('tv-p' + j); if (p) p.classList.toggle('on', j === cena); }
-    if (f >= 1) mostra((cena + 1) % 3);
+    for (var j = 0; j < 4; j++){ var b = document.querySelector('#tv-p' + j + ' b'); if (b) b.style.width = (j < cena ? 100 : j === cena ? f * 100 : 0) + '%'; var p = document.getElementById('tv-p' + j); if (p) p.classList.toggle('on', j === cena); }
+    if (f >= 1) mostra((cena + 1) % 4);
     var h = new Date(), hh = document.getElementById('tv-h'), dd = document.getElementById('tv-d');
     if (hh) hh.textContent = String(h.getHours()).padStart(2, '0') + ':' + String(h.getMinutes()).padStart(2, '0');
     if (dd) dd.textContent = h.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
@@ -1359,16 +1434,17 @@ window.WDCX = function(est, x, sg, ip){
   }
   function tela(){ try { if (navigator.wakeLock && !wl) navigator.wakeLock.request('screen').then(function(x){ wl = x; x.addEventListener('release', function(){ wl = null; }); }).catch(function(){}); } catch (e) {} }
   function aplica(){
-    var quer = /(^|[#&])tv($|&)/.test(location.hash.replace(/^#/, '#'));
+    var quer = /(^|[#&])tv($|&)/.test(location.hash);
     if (quer && !ligado) {
       ligado = true; montar(); document.body.classList.add('tv');
       var b = document.getElementById('tb-lin'); if (b && !b.classList.contains('on')) b.click();
       mostra(0); raf = requestAnimationFrame(tick); tela();
     } else if (!quer && ligado) {
-      ligado = false; cancelAnimationFrame(raf); document.body.classList.remove('tv', 'tv-c0', 'tv-c1', 'tv-c2');
+      ligado = false; cancelAnimationFrame(raf); document.body.classList.remove('tv', 'tv-c0', 'tv-c1', 'tv-c2', 'tv-c3');
       window.WDC_ZOOM = 1; window.WDC_CY = 0.56; window.WDC_SEM_TEXTO = false; window.WDC_TAM = 1;
     }
   }
+  window.WDTV_CENA = function(k){ if (ligado) mostra(k); };
   addEventListener('hashchange', aplica);
   document.addEventListener('visibilitychange', function(){ if (!document.hidden && ligado) tela(); });
   aplica();
