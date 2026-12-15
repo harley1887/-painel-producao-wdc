@@ -334,6 +334,7 @@ body.tv #pg-lin .lt .t > span:first-child { white-space: nowrap; }
 .par .est.comlogo .trilha { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .est.comlogo .trilha { animation: none; } }
 </style>
+<script>window.WD_VER = '20261215135154';</script>
 </head>
 <body>
 <div class="box" id="login">
@@ -527,7 +528,7 @@ body.tv #pg-lin .lt .t > span:first-child { white-space: nowrap; }
       return Promise.all(ps).then(function(r){ D = JSON.parse(r.map(function(x){ return x.data().s; }).join('')); GER = meta.gerado || ''; indexar(); indexarVend(); draw(); lista(); if (window.WDP) WDP.dados(D); });
     }).catch(function(e){ console.error(e); $('lc-n').textContent = 'Não foi possível carregar a programação.'; });
   }
-  setInterval(function(){ if ($('tela').classList.contains('on')) carregar(); }, 600000);
+  setInterval(function(){ if ($('tela').classList.contains('on')) carregar(); }, 60000);
   // previsão: jornada de seg a sex, 08:00–12:00 e 13:00–17:00
   var TURNOS = [[480, 720], [780, 1020]];
   function proxUtil(ms){ // leva para o próximo minuto de trabalho
@@ -1275,6 +1276,20 @@ body.tv #pg-lin .lt .t > span:first-child { white-space: nowrap; }
     },
     saiu: function(){ if (uL) uL(); if (uA) uA(); if (uX) uX(); if (uM) uM(); uL = uA = uX = uM = null; MSG = {}; LOGOS = []; LG = []; AX = []; APV = {}; IMG = {}; }
   };
+})();
+</script>
+<script>
+// TV: recarrega sozinha quando tiver versão nova do linhas.html no GitHub, e uma vez de madrugada
+(function(){
+  if (!/(^|[#&])tv($|&)/.test(location.hash)) return;
+  var VER = window.WD_VER || '', ini = Date.now();
+  function confere(){
+    fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
+      var m = t.match(/WD_VER\s*=\s*'([^']+)'/); if (m && VER && m[1] !== VER) location.reload();
+    }).catch(function(){});
+  }
+  setInterval(confere, 5 * 60000);
+  setInterval(function(){ var h = new Date().getHours(); if (h === 3 && Date.now() - ini > 2 * 3600000) location.reload(); }, 10 * 60000);
 })();
 </script>
 <script>
