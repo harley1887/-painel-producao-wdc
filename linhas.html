@@ -334,7 +334,7 @@ body.tv #pg-lin .lt .t > span:first-child { white-space: nowrap; }
 .par .est.comlogo .trilha { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .est.comlogo .trilha { animation: none; } }
 </style>
-<script>window.WD_VER = '20261215135154';</script>
+<script>window.WD_VER = '20261215135859';</script>
 </head>
 <body>
 <div class="box" id="login">
@@ -1461,6 +1461,12 @@ window.WDCX = function(est, x, sg, ip){
       window.WDC_ZOOM = 1; window.WDC_CY = 0.56; window.WDC_SEM_TEXTO = false; window.WDC_TAM = 1;
     }
   }
+  // avisa o painel que a TV está ligada (documento prioridade/tv, a cada 1 minuto)
+  function online(){
+    if (!ligado || !window.firebase || !firebase.auth || !firebase.auth().currentUser) return;
+    try { firebase.firestore().collection('prioridade').doc('tv').set({ quando: Date.now(), ts: firebase.firestore.FieldValue.serverTimestamp(), por: firebase.auth().currentUser.email || '', ver: window.WD_VER || '', cena: NOMES[cena] || '', tela: screen.width + 'x' + screen.height }).catch(function(e){ console.error(e); }); } catch (e) {}
+  }
+  setInterval(online, 60000); setTimeout(online, 8000);
   window.WDTV_CENA = function(k){ if (ligado) mostra(k); };
   addEventListener('hashchange', aplica);
   document.addEventListener('visibilitychange', function(){ if (!document.hidden && ligado) tela(); });
