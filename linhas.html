@@ -446,7 +446,7 @@ body.tv #pg-lin .lt .t > span:first-child { white-space: nowrap; }
       var b = mk('div', 'bar'), i = mk('i'); if (dec != null && prev) { i.style.width = Math.min(100, dec / prev * 100) + '%'; if (dec > prev) i.className = 'late'; } b.appendChild(i);
       var tm = mk('div', 'tm'); tm.append(mk('span', '', x.ini ? 'Início ' + x.ini + (dec != null ? ' · ' + hm(dec) : '') : 'Sem hora de início'), mk('span', '', prev ? 'previsto ' + hm(prev) : ''));
       var es = mk('div', 'cena'), est0 = mk('div', 'est'), gt = mk('div', 'gente'); est0.append(mk('div', 'cx'), mk('div', 'bt')); if (window.WDCX) WDCX(est0, x, ehSerig(x.data, x.linha, x.cod, x.desc, x.pers || x.cli), infoPed(x.data, x.linha, x.cod, x.ped, x.qtd, x.op)); gt.innerHTML = '<svg class="boneco" viewBox="0 0 30 46" aria-hidden="true"><g class="cab"><circle cx="15" cy="8" r="5.5" fill="#e3b48c"/><path d="M9.5 7.2c.3-3.6 2.6-5.6 5.5-5.6s5.2 2 5.5 5.6c-1.6-1.4-3.4-2-5.5-2s-3.9.6-5.5 2z" fill="#3b2a20"/></g><rect class="be" x="3.6" y="15" width="4.2" height="13" rx="2.1" fill="#1677c8"/><rect class="bd" x="22.2" y="15" width="4.2" height="13" rx="2.1" fill="#1677c8"/><rect x="7.5" y="14" width="15" height="19" rx="3.5" fill="#1a8fd6"/><rect x="7.5" y="14" width="15" height="3" rx="1.5" fill="#1677c8"/><text x="15" y="26" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="5.2" font-weight="800" fill="#fff">WDC</text><rect x="9" y="33" width="5" height="12" rx="2" fill="#2b2f3a"/><rect x="16" y="33" width="5" height="12" rx="2" fill="#2b2f3a"/></svg>'.repeat(3); es.append(gt, est0); es.style.setProperty('--vel', Math.min(4, Math.max(1.2, (Number(x.takt) || 7) * 0.35)) + 's'); es.setAttribute('aria-hidden', 'true');
-      c.append(t, mk('div', 'op', 'OP ' + x.op + ' · ' + nf.format(x.qtd || 0) + (Number(x.qtd) === 1 ? ' peça' : ' peças')), (function(){ var dsc = x.desc || DESC[String(x.cod)] || '', e = mk('div', 'ds', (x.cod || '') + (dsc ? ' · ' + dsc : '')); e.title = e.textContent; return e; })(), es, b, tm);
+      c.append(t, mk('div', 'op', 'OP ' + x.op + ' · ' + nf.format(x.qtd || 0) + (Number(x.qtd) === 1 ? ' peça' : ' peças')), (function(){ var dsc = (function(){ var p0 = infoPed(x.data, x.linha, x.cod, x.ped, x.qtd, x.op).ped, a0 = p0 ? (D.pcp || []).filter(function(r){ return String(r.pedido).trim() === String(p0) && String(r.cod_pa) === String(x.cod); })[0] : null; return a0 ? String(a0.modelo).replace(/\s+/g, ' ').trim() : ''; })() || x.desc || DESC[String(x.cod)] || '', e = mk('div', 'ds', (x.cod || '') + (dsc ? ' · ' + dsc : '')); e.title = e.textContent; return e; })(), es, b, tm);
       var ip = infoPed(x.data, x.linha, x.cod, x.ped, x.qtd, x.op); if (ip.ped) { var pd = mk('div', 'ped'), l1 = mk('div'); l1.append(mk('b', '', 'Pedido ' + ip.ped), document.createTextNode(ip.tot ? ' · ' + (ip.aprox ? '≈ ' : '') + brl.format(ip.tot) : '')); pd.appendChild(l1);
         if (ip.vend) { var l2 = mk('div', 'pv'); l2.append(mk('i', '', 'Vendedor '), document.createTextNode(nomeBonito(ip.vend))); pd.appendChild(l2); }
         var cl = ip.cli || x.cli; if (cl) { var l3 = mk('div', 'pv'); l3.append(mk('i', '', 'Cliente '), document.createTextNode(cl)); l3.title = cl; pd.appendChild(l3); }
@@ -510,8 +510,9 @@ body.tv #pg-lin .lt .t > span:first-child { white-space: nowrap; }
       var lin = Number(r.linha), op = String(r.op || '').trim(), k = lin + '|' + op + '|' + String(r.ini || '').slice(0, 5);
       if (vis[k]) return; vis[k] = 1;
       var cod = String(r.cod || r.cod_pa || '').trim(), q = Math.max(0, (Number(r.qtd) || 0) - (Number(r.sem) || 0));
-      var desc = r.desc || DESC[cod] || '', sg = ehSerig(h, lin, cod, desc, r.pers || r.cli), ip = infoPed(h, lin, cod, r.ped || r.pedido, q, op);
-      var nome = sg ? ((window.WDNL && window.WDNL(desc)) || ip.cli || r.cli || '') : '';
+      var ip = infoPed(h, lin, cod, r.ped || r.pedido, q, op), pm = ip.ped ? ((D && D.pcp) || []).filter(function(z){ return String(z.pedido).trim() === String(ip.ped) && String(z.cod_pa) === cod; })[0] : null;
+      var desc = (pm ? String(pm.modelo).replace(/\s+/g, ' ').trim() : '') || r.desc || DESC[cod] || '', sg = ehSerig(h, lin, cod, desc, r.pers || r.cli);
+      var nome = sg ? (ip.cli || (window.WDNL && window.WDNL(desc)) || r.cli || '') : '';
       out.push({ lin: lin, op: op, cod: cod, desc: desc, q: q, ini: String(r.ini || '').slice(0, 5), fim: String(r.fim || '').slice(0, 5), ped: ip.ped || '', cli: ip.cli || r.cli || '', sg: sg, logo: nome });
     }
     (LC || []).forEach(function(r){ add(r); });
@@ -1281,7 +1282,8 @@ body.tv #pg-lin .lt .t > span:first-child { white-space: nowrap; }
 window.WDCX = function(est, x, sg, ip){
   try {
     if (!est || !sg) return;
-    var nome = (window.WDNL && window.WDNL(x.desc || '')) || (ip && ip.cli) || x.cli || x.pers || '';
+    // primeiro o cliente do pedido (PCP); a descrição do código pode ser de outro cliente
+    var nome = (ip && ip.cli) || (window.WDNL && window.WDNL(x.desc || '')) || x.cli || x.pers || '';
     nome = String(nome).replace(/\s+/g, ' ').trim().toUpperCase(); if (!nome) return;
     if (nome.length > 16) nome = nome.slice(0, 15) + '…';
     var cx = est.querySelector('.cx'); if (cx) cx.remove();
