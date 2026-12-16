@@ -427,7 +427,7 @@ body.tv.tv-c4 .tv-ano { display: block; animation: tvIn .8s ease both; margin-to
 .par .est.comlogo .trilha { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .est.comlogo .trilha { animation: none; } }
 </style>
-<script>window.WD_VER='2026-12-16-ano4';</script>
+<script>window.WD_VER='2026-12-16-ano5';</script>
 </head>
 <body>
 <div class="box" id="login">
@@ -616,12 +616,14 @@ body.tv.tv-c4 .tv-ano { display: block; animation: tvIn .8s ease both; margin-to
         o[qual].a += a; o[qual].g += g; o[qual].n++; if (qual === 'B') o.lin[Number(lin)] = 1;
         var lp = ln.P[k] || (ln.P[k] = { nome: nice(n), A: { a: 0, g: 0, n: 0 }, B: { a: 0, g: 0, n: 0 } }); lp[qual].a += a; lp[qual].g += g; lp[qual].n++; });
     }
+    // o lançamento do Menu gerencial tem os nomes da equipe: quando a mesma OP também está na planilha, vale o lançamento
+    (LC || []).forEach(function(l){ if (l.fim) tem[l.data + '|' + Number(l.linha) + '|' + String(l.op || '').trim()] = 1; });
     ((D && D.apont) || []).forEach(function(r){
-      if (r.fim) tem[r.data + '|' + Number(r.linha) + '|' + String(r.op || '').trim()] = 1;
+      if (tem[r.data + '|' + Number(r.linha) + '|' + String(r.op || '').trim()]) return;
       add(r.data, r.linha, Number(r.horas_aloc_min), Number(r.horas_prod_min), sp(r.alimentador).concat(sp(r.integrador), sp(r.embalador)));
     });
     (LC || []).forEach(function(l){
-      if (!l.fim || tem[l.data + '|' + Number(l.linha) + '|' + String(l.op || '').trim()]) return;
+      if (!l.fim) return;
       add(l.data, l.linha, Number(l.prev), Number(l.real), sp(l.ali).concat(sp(l.int), sp(l.emb)));
     });
     var lista = Object.keys(P).map(function(k){ return P[k]; }).filter(function(o){ return o.A.n >= MIN && o.B.n >= MIN; }).map(function(o){
