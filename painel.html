@@ -769,26 +769,31 @@ html,body{margin:0;background:#0b0b0f;}
     <section class="wd-page" data-page="aval" id="page-aval" hidden>
       <div class="wd-card">
         <div class="wd-ct"><h2>Avaliação das linhas no dia a dia</h2><span class="wd-count" id="av-per"></span></div>
-        <p class="wd-help">Pelos apontamentos de OP. <b>Deveria levar</b> = tempo planejado da OP (pelo takt). <b>Levou</b> = horas produzidas. <b>Ganhou/perdeu</b> = deveria levar − levou. <b>Sem produzir</b> = jornada − levou (falta de carga, material, pessoas ou parada).</p>
+        <p class="wd-help"><b>Meta do horário</b> = quantas peças cabiam na jornada no ritmo padrão (takt) dos produtos feitos. A barra de cada linha mostra <b>para onde foi o tempo da jornada</b>: produzindo no ritmo, mais devagar que o padrão, parada com motivo, pausas normais (café, ginástica) e <b>tempo sem motivo registrado</b> (para analisar fator humano). O horário do almoço não entra na conta.</p>
         <div class="wd-search">
-          <label class="wd-f">Dia avaliado<select id="av-dia"></select></label>
+          <label class="wd-f" style="flex:0 1 8rem">Ver por<select id="av-modo"><option value="dia">Dia</option><option value="mes">Mês</option><option value="per">Período</option></select></label><label class="wd-f av-m-dia">Dia<span class="av-nav"><button type="button" id="av-prev" title="Dia anterior com produção" aria-label="Dia anterior">◀</button><input type="date" id="av-dia"><button type="button" id="av-next" title="Próximo dia com produção" aria-label="Próximo dia">▶</button></span></label><label class="wd-f av-m-mes" hidden>Mês<input type="month" id="av-mes"></label><label class="wd-f av-m-per" hidden>De<input type="date" id="av-de"></label><label class="wd-f av-m-per" hidden>Até<input type="date" id="av-ate"></label>
           <label class="wd-f">Jornada por linha<select id="av-jor"><option value="515">08:35 (igual ao BI)</option><option value="480">8h (8h às 17h com 1h de almoço)</option><option value="540">9h (8h às 17h direto)</option></select></label>
           <label class="wd-f">Mapa dos últimos<select id="av-n"><option value="10">10 dias</option><option value="15" selected>15 dias</option><option value="22">22 dias</option></select></label>
         </div>
-        <div class="wd-dias-h" style="margin-top:12px">1 · Como cada linha foi no dia</div>
-        <div class="wd-tbl-wrap"><table class="wd-tbl wd-av-t" id="av-dia-tbl" data-source="apont"><thead><tr><th>Linha</th><th>Produtos feitos</th><th class="n">Programado</th><th class="n">Feito</th><th class="n">Deveria levar</th><th class="n">Levou</th><th class="n">Ganhou / perdeu</th><th class="n">Peças/hora</th><th class="n">Sem produzir</th><th>Resumo</th></tr></thead><tbody></tbody></table></div>
-        <div class="wd-dias-h" style="margin-top:14px">Gráfico de desempenho · cada OP do dia: quanto deveria levar × quanto levou</div>
-        <div class="wd-avg-leg"><span><i style="background:var(--blue)"></i>Deveria levar</span><span><i style="background:var(--green)"></i>Levou (no tempo)</span><span><i style="background:var(--orange)"></i>Levou até 10% a mais</span><span><i style="background:var(--red)"></i>Levou mais de 10% a mais</span></div>
-        <div id="av-graf" class="wd-avg" data-source="apont"></div>
-        <div class="wd-dias-h" style="margin-top:14px">2 · Mesmo produto em linhas diferentes no dia</div>
+        <div class="wd-dias-h" style="margin-top:12px">1 · Como cada linha foi <span id="av-per2"></span> · clique numa linha para ver as OPs</div>
+<div id="av-cards" class="av-cards" data-source="apont"></div>
+<div class="wd-dias-h" style="margin-top:16px">2 · Para onde foi o tempo de cada linha</div>
+<div class="wd-avg-leg" id="av-leg1"></div>
+<div id="av-g1" class="av-g" data-source="apont"></div>
+<div class="wd-dias-h" style="margin-top:16px" id="av-g2-h">3 · Cada OP: quanto deveria levar × quanto levou</div>
+<div class="wd-avg-leg"><span><i style="background:#2f8cff"></i>Deveria levar</span><span><i style="background:#1ed99b"></i>Levou (no tempo)</span><span><i style="background:#ff7a1a"></i>Levou até 10% a mais</span><span><i style="background:#ef4444"></i>Levou mais de 10% a mais</span></div>
+<div id="av-graf" class="av-g" data-source="apont"></div>
+        <details class="av-mais" id="av-mais"><summary>Mais comparações do dia: mesmo produto em linhas diferentes, quantidade parecida e dia anterior</summary>
+<div class="wd-dias-h" style="margin-top:14px">Mesmo produto em linhas diferentes no dia</div>
         <div id="av-mesmo" data-source="apont"></div>
-        <div class="wd-dias-h" style="margin-top:14px">3 · Produtos diferentes com quantidade parecida no dia (até 15% de diferença)</div>
+        <div class="wd-dias-h" style="margin-top:14px">Produtos diferentes com quantidade parecida no dia (até 15% de diferença)</div>
         <div id="av-parecido" data-source="apont"></div>
-        <div class="wd-dias-h" style="margin-top:14px">4 · Comparado com o dia anterior de cada linha</div>
+        <div class="wd-dias-h" style="margin-top:14px">Comparado com o dia anterior de cada linha</div>
         <div class="wd-tbl-wrap"><table class="wd-tbl wd-av-t" id="av-ant" data-source="apont"><thead><tr><th>Linha</th><th class="n">Dia anterior</th><th class="n">Feito antes → hoje</th><th class="n">Levou antes → hoje</th><th class="n">Ganhou/perdeu antes → hoje</th><th class="n">Peças/hora antes → hoje</th><th>O que mudou</th></tr></thead><tbody></tbody></table></div>
-        <div class="wd-dias-h" style="margin-top:14px">5 · Mapa dia a dia: tempo ganho (+) ou perdido (−) por linha · clique num dia para avaliar</div>
+</details>
+        <div class="wd-dias-h" style="margin-top:14px">4 · Mapa dia a dia: tempo ganho (+) ou perdido (−) por linha · clique num dia para avaliar</div>
         <div class="wd-tbl-wrap"><table class="wd-tbl wd-av-map" id="av-map" data-source="apont"><thead></thead><tbody></tbody></table></div>
-        <div class="wd-dias-h" style="margin-top:14px">6 · Paradas lançadas no Menu gerencial</div>
+        <div class="wd-dias-h" style="margin-top:14px">5 · Paradas lançadas no Menu gerencial</div>
         <p class="wd-help" style="margin:4px 0 8px">Vem dos motivos de parada marcados na tela de lançamento. Aparece na hora: a parada em andamento fica em vermelho e, ao clicar em Retorno, entra com o tempo parado. Passe o mouse em cima dos motivos para ver os horários.</p>
         <div class="wd-tbl-wrap"><table class="wd-tbl wd-av-t" id="av-par-dia"><thead><tr><th>Linha</th><th class="n">Paradas</th><th class="n">Tempo parado</th><th>Motivos no dia</th></tr></thead><tbody></tbody></table></div>
         <div class="wd-dias-h" style="margin-top:12px;font-size:12px" id="av-par-per-h">Motivos no período</div>
@@ -921,6 +926,231 @@ html,body{margin:0;background:#0b0b0f;}
 <script src="banner.js"></script>
 <script src="nexo.js"></script>
 <script src="logo.js"></script>
+<script>
+/* Avaliação das linhas: cartões por linha, "para onde foi o tempo" e OPs em colunas (WDC) */
+(function () {
+  if (!document.getElementById('av-css')) {
+    const st = document.createElement('style'); st.id = 'av-css';
+    st.textContent = `
+.av-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:8px}
+.av-card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel2);cursor:pointer;display:grid;gap:9px;align-content:start}
+.av-card:hover{border-color:#3a3a46}
+.av-hd{display:flex;align-items:center;gap:8px}.av-hd b{font-size:16px}
+.av-pill{margin-left:auto;font-weight:700;font-size:13px;padding:3px 10px;border-radius:999px;background:#22222b}
+.av-pill.ok{color:var(--green)}.av-pill.warn{color:var(--yellow)}.av-pill.bad{color:var(--bad)}
+.av-kp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.av-kp div{display:grid;gap:2px;font-size:11px;color:var(--muted)}.av-kp b{font-size:17px;color:var(--fg);font-variant-numeric:tabular-nums}
+.av-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#22222b}.av-bar i{display:block;height:100%}
+.av-ls{display:grid;gap:3px;font-size:12px}.av-ls div{display:flex;gap:7px;align-items:baseline}
+.av-ls i{width:9px;height:9px;border-radius:2px;flex:none;transform:translateY(1px)}.av-ls span:last-child{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600}
+.av-ls small{color:var(--muted);font-size:11px}
+.av-why{font-size:12.5px;line-height:1.5;border-left:3px solid var(--line);padding:6px 10px;background:#15151b;border-radius:0 8px 8px 0}
+.av-why.ok{border-color:var(--green)}.av-why.warn{border-color:var(--yellow)}.av-why.bad{border-color:var(--bad)}
+.av-why ol{margin:4px 0 0;padding-left:18px}.av-why li{margin:2px 0}.av-why .hum{color:#c4b5fd;font-weight:600}
+.av-pr{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.av-g{position:relative;margin-top:6px;overflow-x:auto}.av-g svg{display:block}
+.av-g text{fill:var(--fg);font-size:11.5px}.av-g .mu{fill:var(--muted)}
+.av-nav{display:flex;gap:4px}.av-nav button{flex:none;background:var(--btn);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:0 9px;cursor:pointer}
+.av-mais{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.av-mais summary{cursor:pointer;color:var(--muted);font-size:12.5px}
+.av-aviso{font-size:12px;color:var(--yellow);margin-top:6px}`;
+    document.head.appendChild(st);
+  }
+  const PAUSA = /almo|caf[eé]|gin[aá]st|lanche|refei/i, ALM = /almo|refei/i;
+  const COR = { padrao: '#1ed99b', lento: '#f5b82e', parada: '#ff7a1a', pausa: '#5b6474', sem: '#a78bfa', deve: '#2f8cff' };
+  const tm = (s) => { const m = /(\d{1,2}):(\d{2})/.exec(String(s || '')); return m ? +m[1] * 60 + +m[2] : null; };
+  const merge = (iv) => { const o = []; iv.filter((x) => x[1] > x[0]).sort((a, b) => a[0] - b[0]).forEach(([a, b]) => { const l = o[o.length - 1]; if (l && a <= l[1]) l[1] = Math.max(l[1], b); else o.push([a, b]); }); return o; };
+  const ovl = (a, b, U) => U.reduce((s, [x, y]) => s + Math.max(0, Math.min(b, y) - Math.max(a, x)), 0);
+  const opIv = (r) => { const a = tm(r.inicio), b = tm(r.fim); return a != null && b != null && b > a ? [a, b] : null; };
+
+  // conta do tempo de uma linha num dia: jornada = padrão + mais devagar + paradas + pausas + sem motivo
+  function contaDia(o, pars, J, hoje) {
+    const U = merge(o.ops.map(opIv).filter(Boolean));
+    const d = new Date(), nowM = d.getHours() * 60 + d.getMinutes();
+    const r = { mot: new Map(), P: 0, Pz: 0, almIn: 0, PinN: 0, PoutN: 0, abertas: 0 }; let acc = [];
+    const add = (mot, mm, inn) => {
+      mot = String(mot || '').trim() || 'Parada sem motivo escrito';
+      if (ALM.test(mot)) { r.almIn += inn; return; }
+      if (PAUSA.test(mot)) r.Pz += mm; else { r.P += mm; r.mot.set(mot, (r.mot.get(mot) || 0) + mm); }
+      r.PinN += inn; r.PoutN += mm - inn;
+    };
+    pars.slice().sort((a, b) => (tm(a.ini) ?? 0) - (tm(b.ini) ?? 0)).forEach((x) => {
+      let a = tm(x.ini), b = x.aberto ? null : tm(x.fim);
+      if (a == null) { const mm = Math.max(0, Number(x.min) || 0); if (mm) add(x.mot, Math.min(mm, J), 0); return; }
+      if (b == null) { if (o.data === hoje) b = Math.max(a, nowM); else { r.abertas++; return; } }
+      if (b < a) b += 1440;
+      const len = (b - a) - ovl(a, b, acc); if (len <= 0) return;
+      const inn = Math.min(len, ovl(a, b, U));
+      acc = merge(acc.concat([[a, b]]));
+      add(x.mot, len, inn);
+    });
+    // OP com peças mas sem horas apontadas: conta no tempo padrão (não inventa ganho)
+    let gasto = 0; r.semHora = 0; for (const op of o.ops) { if (op.gasto > 0) gasto += op.gasto; else if (op.real > 0) { gasto += op.aloc; r.semHora++; } }
+    const gastoEf = Math.max(0, gasto - r.almIn), prodEf = Math.max(0, gastoEf - r.PinN);
+    Object.assign(r, { J, aloc: o.aloc, gasto, real: o.real, padrao: Math.min(o.aloc, prodEf), lento: Math.max(0, prodEf - o.aloc), ganho: Math.max(0, o.aloc - prodEf), sem: Math.max(0, J - gastoEf - r.PoutN) });
+    return r;
+  }
+  function soma(list) {
+    const t = { mot: new Map(), prod: new Map(), dias: 0, ops: 0 };
+    for (const [o, c] of list) {
+      t.dias++; t.ops += o.ops.length;
+      for (const k of ['J', 'aloc', 'gasto', 'real', 'P', 'Pz', 'padrao', 'lento', 'ganho', 'sem', 'abertas', 'semHora']) t[k] = (t[k] || 0) + (c[k] || 0);
+      for (const [k, v] of c.mot) t.mot.set(k, (t.mot.get(k) || 0) + v);
+      for (const p of o.prod.values()) { const q = t.prod.get(p.cod) || { cod: p.cod, desc: p.desc, real: 0 }; q.real += p.real; t.prod.set(p.cod, q); }
+    }
+    t.disp = Math.max(1, t.J - t.Pz);
+    t.aprov = t.aloc ? t.aloc / t.disp * 100 : null;
+    t.meta = t.aloc ? Math.round(t.real * t.disp / t.aloc) : null;
+    return t;
+  }
+  const cls = (v) => v == null ? '' : v >= 95 ? 'ok' : v >= 80 ? 'warn' : 'bad';
+
+  window.WDAV = function (E) {
+    const { mk, fmt, hmS, L2, dBR } = E.h;
+    const pct = (v) => (v == null ? '—' : Math.round(v) + '%');
+    const temPar = Array.isArray(E.PAR);
+    const semLbl = temPar ? 'Sem motivo registrado' : 'Sem parada lançada';
+    const Dr = E.D.filter((o) => o.data >= E.d0 && o.data <= E.d1);
+    const parsOf = (o) => (temPar ? E.PAR.filter((x) => x.data === o.data && Number(x.linha) === Number(o.linha)) : []);
+    const byL = d3.group(Dr, (o) => String(o.linha));
+    const linhas = [...byL.keys()].sort((a, b) => a - b);
+    const tot = new Map(linhas.map((l) => [l, soma(byL.get(l).map((o) => [o, contaDia(o, parsOf(o), E.JOR, E.hoje)]))]));
+    const periodo = E.d0 === E.d1 ? 'no dia ' + dBR(E.d0) : 'de ' + dBR(E.d0) + ' a ' + dBR(E.d1);
+
+    // ---- 1. cartões ----
+    const cards = E.box.cards; cards.replaceChildren();
+    if (!linhas.length) cards.appendChild(mk('p', 'wd-empty', 'Nenhum apontamento ' + periodo + '.'));
+    for (const l of linhas) {
+      const t = tot.get(l), c = cls(t.aprov), card = mk('div', 'av-card');
+      card.dataset.source = 'apont';
+      const hd = mk('div', 'av-hd'); hd.append(mk('b', '', L2(l)), mk('span', 'av-pill ' + c, t.aprov == null ? 'sem tempo padrão' : pct(t.aprov) + ' da meta'));
+      const kp = mk('div', 'av-kp');
+      const k = (a, b) => { const d = mk('div'); d.append(document.createTextNode(a), mk('b', '', b)); kp.appendChild(d); };
+      k('Fez', fmt(t.real) + ' pç'); k('Meta do horário', t.meta == null ? '—' : '≈ ' + fmt(t.meta) + ' pç'); k(t.dias > 1 ? 'Jornada (' + t.dias + ' dias)' : 'Jornada', hmS(t.J));
+      const parts = [['padrao', 'Produziu no ritmo padrão', t.padrao], ['lento', 'Produziu mais devagar que o padrão', t.lento], ['parada', 'Parada com motivo', t.P], ['pausa', 'Pausas normais (café, ginástica)', t.Pz], ['sem', semLbl, t.sem]];
+      const bar = mk('div', 'av-bar'), tb = Math.max(t.J, d3.sum(parts, (p) => p[2])) || 1;
+      parts.forEach(([key, n, v]) => { if (v <= 0) return; const i = mk('i'); i.style.width = (v / tb * 100) + '%'; i.style.background = COR[key]; i.title = n + ': ' + hmS(v); bar.appendChild(i); });
+      const ls = mk('div', 'av-ls');
+      parts.forEach(([key, n, v]) => {
+        if (v <= 0 && key !== 'sem') return; const r = mk('div'), i = mk('i'); i.style.background = COR[key];
+        const sp = mk('span', '', n);
+        if (key === 'parada' && t.mot.size) { sp.appendChild(document.createElement('br')); sp.appendChild(mk('small', '', [...t.mot].sort((a, b) => b[1] - a[1]).map(([m, v2]) => m + ' ' + hmS(v2)).join(' · '))); }
+        r.append(i, sp, mk('span', '', hmS(v))); ls.appendChild(r);
+      });
+      if (t.ganho >= 5) { const r = mk('div'), i = mk('i'); i.style.background = COR.padrao; r.append(i, mk('span', '', 'Ganhou produzindo mais rápido que o padrão'), mk('span', '', '+' + hmS(t.ganho))); ls.appendChild(r); }
+      // por que não bateu a meta
+      const why = mk('div', 'av-why ' + c);
+      if (!t.real && !t.gasto) why.textContent = 'Ainda sem produção apontada ' + (t.dias > 1 ? 'nesse período' : 'nesse dia') + '.';
+      else if (t.aprov == null) why.textContent = 'As OPs apontadas não têm tempo padrão (takt), então não dá para calcular a meta.';
+      else if (t.aprov >= 95) why.textContent = 'Bateu a meta do horário: fez ' + fmt(t.real) + ' peças, ' + pct(t.aprov) + ' do esperado para ' + hmS(t.disp) + ' de trabalho.' + (t.ganho >= 5 ? ' Produziu ' + hmS(t.ganho) + ' mais rápido que o padrão.' : '');
+      else {
+        why.append(mk('b', '', 'Por que não bateu a meta: '), document.createTextNode('fez ' + fmt(t.real) + ' de ≈ ' + fmt(t.meta) + ' peças possíveis (' + pct(t.aprov) + '). O tempo foi perdido em:'));
+        const cs = [];
+        if (t.sem >= 5) cs.push([t.sem, temPar ? semLbl + ' (nenhuma parada lançada nesse tempo)' : semLbl + ' neste painel', temPar ? 'analisar fator humano' : 'motivos ficam no Menu gerencial (painel GitHub)']);
+        for (const [m, v] of t.mot) if (v >= 1) cs.push([v, 'Parada: ' + m]);
+        if (t.lento >= 5) cs.push([t.lento, 'Produzindo mais devagar que o padrão', 'ritmo abaixo do takt']);
+        cs.sort((a, b) => b[0] - a[0]);
+        const ol = mk('ol');
+        cs.slice(0, 5).forEach(([v, n, x]) => { const li = mk('li'); li.append(mk('b', '', hmS(v)), document.createTextNode(' · ' + n)); if (x) li.append(document.createTextNode(' → '), mk('span', x.startsWith('analisar') ? 'hum' : '', x)); ol.appendChild(li); });
+        if (!cs.length) ol.appendChild(mk('li', '', 'Pouco tempo programado para a jornada (faltou carga).'));
+        why.appendChild(ol);
+      }
+      const pl = [...t.prod.values()].filter((p) => p.real > 0).sort((a, b) => b.real - a.real), pr = mk('div', 'av-pr', 'Produtos: ' + (pl.slice(0, 6).map((p) => p.cod + ' (' + fmt(p.real) + ')').join(' · ') || '—') + (pl.length > 6 ? ' · e mais ' + (pl.length - 6) : ''));
+      card.append(hd, kp, bar, ls, why, pr);
+      if (t.semHora) card.appendChild(mk('div', 'av-aviso', '⚠ ' + t.semHora + ' OP(s) sem horário de início/fim: contei no tempo padrão.'));
+      if (t.abertas) card.appendChild(mk('div', 'av-aviso', '⚠ ' + t.abertas + ' parada(s) sem horário de retorno não entraram na conta.'));
+      card.addEventListener('click', () => E.h.abre(l));
+      cards.appendChild(card);
+    }
+
+    // ---- 2. para onde foi o tempo (colunas empilhadas, em pé) ----
+    {
+      const box = E.box.g1; box.replaceChildren();
+      const leg = E.box.leg1; leg.replaceChildren();
+      [['padrao', 'Ritmo padrão'], ['lento', 'Mais devagar'], ['parada', 'Parada com motivo'], ['pausa', 'Pausas normais'], ['sem', semLbl]].forEach(([k, n]) => { const s = mk('span'), i = mk('i'); i.style.background = COR[k]; s.append(i, document.createTextNode(n)); leg.appendChild(s); });
+      if (linhas.length) {
+        const keys = ['padrao', 'lento', 'parada', 'pausa', 'sem'], nm = { padrao: 'Ritmo padrão', lento: 'Mais devagar', parada: 'Parada com motivo', pausa: 'Pausas normais', sem: semLbl };
+        const val = (t, k) => (k === 'parada' ? t.P : k === 'pausa' ? t.Pz : t[k]);
+        const W = Math.max(320, box.clientWidth || 700), H = 300, top = 26, bot = 34;
+        const mx = d3.max(linhas, (l) => Math.max(tot.get(l).J, d3.sum(keys, (k) => val(tot.get(l), k)))) / 60 || 1;
+        const y = d3.scaleLinear([0, mx], [H - bot, top]).nice();
+        const ml = 46, x = d3.scaleBand(linhas, [ml, W - 8]).paddingInner(0.35).paddingOuter(0.2);
+        const bw = Math.min(110, x.bandwidth()), off = (x.bandwidth() - bw) / 2;
+        const svg = d3.select(box).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Para onde foi o tempo de cada linha ' + periodo);
+        y.ticks(5).forEach((v) => { svg.append('line').attr('x1', ml).attr('x2', W - 8).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', '#24242d'); svg.append('text').attr('class', 'mu').attr('x', ml - 6).attr('y', y(v)).attr('dy', '0.32em').attr('text-anchor', 'end').text(v + 'h'); });
+        const tip = E.h.tipFor(box);
+        for (const l of linhas) {
+          const t = tot.get(l); let acc = 0; const x0 = x(l) + off;
+          const g = svg.append('g').style('cursor', 'pointer');
+          for (const k of keys) {
+            const v = val(t, k) / 60; if (v <= 0) continue;
+            const y1 = y(acc + v), y0 = y(acc), h = y0 - y1;
+            g.append('rect').attr('x', x0).attr('y', y1).attr('width', bw).attr('height', Math.max(0, h - 1)).attr('fill', COR[k]).attr('rx', 2);
+            if (h >= 15 && bw >= 34) g.append('text').attr('x', x0 + bw / 2).attr('y', y1 + h / 2).attr('dy', '0.35em').attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 600).attr('fill', k === 'pausa' || k === 'sem' ? '#fff' : '#0b0b0f').text(hmS(v * 60));
+            acc += v;
+          }
+          const jy = y(t.J / 60);
+          g.append('line').attr('x1', x0 - 6).attr('x2', x0 + bw + 6).attr('y1', jy).attr('y2', jy).attr('stroke', '#ececf1').attr('stroke-dasharray', '4 3');
+          g.append('text').attr('x', x0 + bw / 2).attr('y', Math.min(jy, y(acc)) - 7).attr('text-anchor', 'middle').attr('font-weight', 700).attr('fill', t.aprov == null ? '#8f94a3' : t.aprov >= 95 ? '#1ed99b' : t.aprov >= 80 ? '#f5b82e' : '#f87171').text(pct(t.aprov));
+          svg.append('text').attr('x', x(l) + x.bandwidth() / 2).attr('y', H - 12).attr('text-anchor', 'middle').attr('font-weight', 600).text(L2(l));
+          g.append('rect').attr('x', x(l)).attr('y', top).attr('width', x.bandwidth()).attr('height', H - bot - top).attr('fill', 'transparent')
+            .on('mousemove', (ev) => { const [px, py] = d3.pointer(ev, box); E.h.showTip(box, tip, L2(l) + ' · jornada ' + hmS(t.J) + ' · ' + pct(t.aprov) + ' da meta', keys.filter((k) => val(t, k) > 0).map((k) => [COR[k], nm[k], hmS(val(t, k))]).concat([[null, 'Fez · meta', fmt(t.real) + ' · ' + (t.meta == null ? '—' : fmt(t.meta)) + ' pç']]), px, py); })
+            .on('mouseleave', () => { tip.hidden = true; })
+            .on('click', () => E.h.abre(l));
+        }
+        svg.append('line').attr('x1', ml).attr('x2', W - 8).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', '#3a3a46');
+        svg.append('text').attr('class', 'mu').attr('x', W - 8).attr('y', 12).attr('text-anchor', 'end').text('- - - jornada');
+      } else box.appendChild(mk('p', 'wd-empty', 'Nenhum apontamento ' + periodo + '.'));
+    }
+
+    // ---- 3. OPs (dia) ou dias (período): deveria levar × levou, colunas em pé ----
+    {
+      const box = E.box.g2; box.replaceChildren();
+      const items = [];
+      if (E.d0 === E.d1) {
+        for (const l of linhas) for (const o of byL.get(l)) for (const r of o.ops.slice().sort((a, b) => String(a.inicio).localeCompare(String(b.inicio)))) {
+          if (!(r.aloc > 0 || r.gasto > 0)) continue;
+          const iv = opIv(r), ps = iv ? parsOf(o).filter((x) => { const a = tm(x.ini); return a != null && a >= iv[0] && a < iv[1]; }) : [];
+          items.push({ l, a: String(r.cod_pa || '—').slice(-8), b: fmt(r.real) + ' pç', aloc: r.aloc, gasto: r.gasto, head: 'OP ' + (r.op || '—') + ' · ' + (r.cod_pa || '') + ' ' + String(r.produto || '').slice(0, 30), extra: [[null, 'Horário', (r.inicio || '?') + '–' + (r.fim || '?')], [null, 'Peças', fmt(r.real)]].concat(ps.map((x) => [COR.parada, x.mot, (x.ini || '') + '–' + (x.fim || 'agora')])) });
+        }
+      } else {
+        for (const l of linhas) for (const o of byL.get(l).slice().sort((a, b) => a.data.localeCompare(b.data))) {
+          if (!(o.aloc > 0 || o.gasto > 0)) continue;
+          items.push({ l, a: dBR(o.data).slice(0, 5), b: fmt(o.real) + ' pç', aloc: o.aloc, gasto: o.gasto, head: L2(l) + ' · ' + dBR(o.data), extra: [[null, 'Peças', fmt(o.real)], [null, 'OPs', String(o.ops.length)]] });
+        }
+      }
+      if (!items.length) box.appendChild(mk('p', 'wd-empty', 'Nenhuma OP com tempo apontado ' + periodo + '.'));
+      else {
+        const BW = 50, GAP = 18, ml = 46, H = 280, top = 22, bot = 46;
+        let cx = ml + 6; const pos = []; let lastL = null; const grp = [];
+        items.forEach((it) => { if (it.l !== lastL) { if (lastL !== null) cx += GAP; grp.push({ l: it.l, x0: cx }); lastL = it.l; } pos.push(cx); cx += BW; grp[grp.length - 1].x1 = cx; });
+        const W = Math.max(box.clientWidth || 700, cx + 8);
+        const mx = d3.max(items, (i) => Math.max(i.aloc, i.gasto)) / 60 || 1;
+        const y = d3.scaleLinear([0, mx], [H - bot, top + 14]).nice();
+        const svg = d3.select(box).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Deveria levar e levou ' + periodo);
+        y.ticks(5).forEach((v) => { svg.append('line').attr('x1', ml).attr('x2', W - 4).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', '#24242d'); svg.append('text').attr('class', 'mu').attr('x', ml - 6).attr('y', y(v)).attr('dy', '0.32em').attr('text-anchor', 'end').text(hmS(v * 60)); });
+        grp.forEach((g) => { svg.append('text').attr('x', g.x0).attr('y', top).attr('font-weight', 700).text(L2(g.l)); svg.append('line').attr('x1', g.x0).attr('x2', g.x1 - 4).attr('y1', top + 5).attr('y2', top + 5).attr('stroke', '#3a3a46'); });
+        const tip = E.h.tipFor(box);
+        items.forEach((it, i) => {
+          const x0 = pos[i], w = (BW - 12) / 2, ratio = it.aloc ? it.gasto / it.aloc : 9;
+          const col = !it.aloc ? '#8f94a3' : ratio <= 1 ? '#1ed99b' : ratio <= 1.1 ? '#ff7a1a' : '#ef4444';
+          const g = svg.append('g').style('cursor', 'pointer');
+          g.append('rect').attr('x', x0 + 2).attr('y', y(it.aloc / 60)).attr('width', w).attr('height', Math.max(1, y(0) - y(it.aloc / 60))).attr('rx', 2).attr('fill', COR.deve);
+          g.append('rect').attr('x', x0 + 2 + w + 2).attr('y', y(it.gasto / 60)).attr('width', w).attr('height', Math.max(1, y(0) - y(it.gasto / 60))).attr('rx', 2).attr('fill', col);
+          g.append('text').attr('class', 'mu').attr('x', x0 + BW / 2 - 4).attr('y', H - bot + 15).attr('text-anchor', 'middle').attr('font-size', 10.5).text(it.a);
+          g.append('text').attr('class', 'mu').attr('x', x0 + BW / 2 - 4).attr('y', H - bot + 29).attr('text-anchor', 'middle').attr('font-size', 10.5).text(it.b);
+          const d = it.gasto - it.aloc;
+          g.append('rect').attr('x', x0).attr('y', top + 8).attr('width', BW - 4).attr('height', H - top - 8).attr('fill', 'transparent')
+            .on('mousemove', (ev) => { const [px, py] = d3.pointer(ev, box); E.h.showTip(box, tip, it.head, [[COR.deve, 'Deveria levar', hmS(it.aloc)], [col, 'Levou', hmS(it.gasto)], [null, 'Resultado', !it.aloc ? 'sem tempo padrão' : d > 0 ? hmS(d) + ' além' : d < 0 ? hmS(-d) + ' antes' : 'no tempo']].concat(it.extra), px, py); })
+            .on('mouseleave', () => { tip.hidden = true; })
+            .on('click', () => E.h.abre(it.l));
+        });
+        svg.append('line').attr('x1', ml).attr('x2', W - 4).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', '#3a3a46');
+      }
+    }
+  };
+})();
+
+</script>
 <script>
 
 
@@ -1965,8 +2195,10 @@ html,body{margin:0;background:#0b0b0f;}
 
 
   // ---------- avaliação das linhas (apontamentos) ----------
-  const avDia = el('av-dia'), avN = el('av-n'), avJor = el('av-jor');
-  for (const i of [avDia, avN, avJor]) i.addEventListener('change', () => drawAll());
+  const avDia = el('av-dia'), avN = el('av-n'), avJor = el('av-jor'), avModo = el('av-modo'), avMes = el('av-mes'), avDe = el('av-de'), avAte = el('av-ate'); let avDates = [];
+for (const i of [avDia, avN, avJor, avModo, avMes, avDe, avAte]) i.addEventListener('change', () => drawAll());
+const avPasso = (s) => { const d = avDia.value, l = s < 0 ? avDates.filter((x) => x < d).pop() : avDates.find((x) => x > d); if (l) { avDia.value = l; drawAll(); } };
+el('av-prev').addEventListener('click', () => avPasso(-1)); el('av-next').addEventListener('click', () => avPasso(1));
   const OCORR = (o) => { const s = String(o || '').trim(); if (!s) return ''; if (/^(resta|resto|restou|reta|rsta|rssta|resya|testa|falta)\s*\d/i.test(s) || /^\d[\d\s\/:.]*$/.test(s) || /^pv\s*\d/i.test(s) || /^\d+\s*resta/i.test(s)) return ''; return s; };
   const hmS = (m, sign) => { const neg = m < 0, t = Math.round(Math.abs(m)), s = Math.floor(t / 60) + 'h' + String(t % 60).padStart(2, '0'); return sign ? (neg ? '−' : '+') + s : s; };
   const L2 = (l) => 'Linha ' + String(l).padStart(2, '0');
@@ -1983,17 +2215,25 @@ html,body{margin:0;background:#0b0b0f;}
   }
   const gcls = (m) => m >= 0 ? 'up' : m > -30 ? 'warn' : 'down';
   function drawAval(p) {
-    const ap = apRows(); const tb1 = document.querySelector('#av-dia-tbl tbody');
-    if (!ap) { tb1.replaceChildren(); const tr = mk('tr'); const td = mk('td', 'wd-empty', dash.data('apont').status === 'error' ? 'Os apontamentos não carregaram.' : 'Carregando apontamentos…'); td.colSpan = 10; tr.appendChild(td); tb1.appendChild(tr); return; }
+    const ap = apRows(); const cardsBox = el('av-cards');
+if (!ap) { cardsBox.replaceChildren(mk('p', 'wd-empty', dash.data('apont').status === 'error' ? 'Os apontamentos não carregaram.' : 'Carregando apontamentos…')); return; }
     const JOR = Number(avJor.value) || 515;
     const m = nonDate(p);
     const D = avDays(ap.filter((r) => m(r) && (!p.ano || r.ano === p.ano)));
     const dates = [...new Set(D.map((o) => o.data))].sort();
-    if (!dates.length) { tb1.replaceChildren(); return; }
-    const want = avDia.value && dates.includes(avDia.value) ? avDia.value : dates[dates.length - 1];
-    const key = dates.join(','); if (avDia.dataset.key !== key) { avDia.dataset.key = key; avDia.replaceChildren(...dates.slice().reverse().map((d) => new Option(dBR(d) + ' · ' + ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][new Date(d + 'T12:00:00Z').getUTCDay()], d))); }
-    avDia.value = want;
-    el('av-per').textContent = 'dia avaliado ' + dBR(want) + ' · jornada ' + hmS(JOR);
+    if (!dates.length) { cardsBox.replaceChildren(mk('p', 'wd-empty', 'Nenhum apontamento.')); return; }
+    avDates = dates; const modo = avModo.value, last = dates[dates.length - 1]; let d0, d1;
+document.querySelectorAll('#page-aval .av-m-dia').forEach((x) => { x.hidden = modo !== 'dia'; }); document.querySelectorAll('#page-aval .av-m-mes').forEach((x) => { x.hidden = modo !== 'mes'; }); document.querySelectorAll('#page-aval .av-m-per').forEach((x) => { x.hidden = modo !== 'per'; });
+if (modo === 'mes') { const mv = /^\d{4}-\d{2}$/.test(avMes.value) ? avMes.value : last.slice(0, 7); avMes.value = mv; d0 = mv + '-01'; d1 = mv + '-31'; }
+else if (modo === 'per') { d0 = avDe.value || dates[Math.max(0, dates.length - 7)]; d1 = avAte.value || last; if (d1 < d0) [d0, d1] = [d1, d0]; avDe.value = d0; avAte.value = d1; }
+else { d0 = d1 = avDia.value || last; avDia.value = d0; }
+avDia.min = dates[0]; avDia.max = last;
+const inR = dates.filter((d) => d >= d0 && d <= d1); const want = modo === 'dia' ? d0 : (inR[inR.length - 1] || (d1 < last ? d1 : last));
+const d1v = d1 > last ? last : d1;
+el('av-per').textContent = (modo === 'dia' ? 'dia ' + dBR(d0) : dBR(d0) + ' a ' + dBR(d1v) + ' · ' + inR.length + ' dias com produção') + ' · jornada ' + hmS(JOR) + ' por dia';
+el('av-per2').textContent = modo === 'dia' ? 'no dia ' + dBR(d0) : 'de ' + dBR(d0) + ' a ' + dBR(d1v);
+el('av-g2-h').textContent = modo === 'dia' ? '3 · Cada OP: quanto deveria levar × quanto levou' : '3 · Cada dia de cada linha: quanto deveria levar × quanto levou';
+el('av-mais').hidden = modo !== 'dia';
     const byL = d3.group(D, (o) => o.linha); const lines = [...byL.keys()].sort((a, b) => a - b);
     const prevOf = (o) => { const l = byL.get(o.linha).filter((x) => x.data < o.data).sort((a, b) => a.data.localeCompare(b.data)); return l[l.length - 1] || null; };
     const today = D.filter((o) => o.data === want).sort((a, b) => a.linha - b.linha);
@@ -2002,58 +2242,11 @@ html,body{margin:0;background:#0b0b0f;}
     (window.WD_LANC || []).forEach((l) => (l.paradas || []).forEach((x) => { if (!x.id || !ids.has(x.id)) PAR.push({ data: l.data, linha: Number(l.linha), mot: x.mot, ini: x.ini, fim: x.fim, min: Number(x.min) || 0, op: l.op }); }));
     const parOf = (li, d) => { const r = { n: 0, min: 0, mot: new Map(), list: [], aberto: null }; PAR.forEach((x) => { if (x.linha === Number(li) && x.data === d) { r.n++; r.min += x.min; r.mot.set(x.mot, (r.mot.get(x.mot) || 0) + x.min); r.list.push(x); if (x.aberto) r.aberto = x; } }); return r; };
     const openOps = (o, extra) => openDetail({ tile: null, title: L2(o.linha) + ' · ' + dBR(o.data) + (extra ? ' · ' + extra : ''), eyebrow: dBR(o.data), pred: (r) => m(r) && r.linha === o.linha, inP: (r) => r.data === o.data, prev: null, tab: 'ops' });
-    // 1. como cada linha foi no dia
-    tb1.replaceChildren();
-    const best = today.reduce((a, o) => !a || o.ganho > a.ganho ? o : a, null);
-    for (const o of today) {
-      const sem = Math.max(0, JOR - o.gasto), tr = mk('tr');
-      const prods = [...o.prod.values()].sort((a, b) => b.real - a.real);
-      const pl = mk('td', 'prod'); pl.textContent = prods.map((x) => x.cod + ' (' + fmt(x.real) + ')').join(' · '); pl.title = prods.map((x) => x.cod + ' · ' + x.desc + ': ' + fmt(x.real) + ' peças').join('\n');
-      const fr = [];
-      fr.push(o.ganho >= 0 ? 'Ganhou ' + hmS(o.ganho) + ' sobre o previsto' : 'Perdeu ' + hmS(-o.ganho) + ' em relação ao previsto');
-      if (o.aloc < JOR * 0.85) fr.push('faltou carga: só ' + hmS(o.aloc) + ' de programação para ' + hmS(JOR) + ' de jornada');
-      if (sem >= 60) fr.push(hmS(sem) + ' sem produzir');
-      if (o.prod.size >= 3) fr.push(o.prod.size + ' trocas de produto');
-      if (o.oc.size) fr.push('ocorrência: ' + [...o.oc].join(', '));
-      { const pq = parOf(o.linha, want); if (pq.min) fr.push('parado ' + hmS(pq.min) + ' (' + [...pq.mot].sort((a, b) => b[1] - a[1]).map((x) => x[0]).join(', ') + ')'); }
-      tr.append(mk('td', '', L2(o.linha) + (o === best && today.length > 1 ? ' ★' : '')), pl, mk('td', 'n', fmt(o.prog)), mk('td', 'n', fmt(o.real)), mk('td', 'n', hmS(o.aloc)), mk('td', 'n', hmS(o.gasto)), mk('td', 'n ' + gcls(o.ganho), hmS(o.ganho, true)), mk('td', 'n', fmt(Math.round(o.ph))), mk('td', 'n ' + (sem >= 60 ? 'warn' : 'mu'), hmS(sem)), mk('td', 'mu', fr.join(' · ')));
-      tr.addEventListener('click', () => openOps(o)); tb1.appendChild(tr);
-    }
-    // gráfico de desempenho por OP
-    {
-      const box = el('av-graf'); box.replaceChildren();
-      const ops = ap.filter((r) => m(r) && r.data === want && (r.aloc > 0 || r.gasto > 0)).sort((a, b) => (a.linha - b.linha) || String(a.inicio).localeCompare(String(b.inicio)));
-      if (!ops.length) box.appendChild(mk('p', 'wd-empty', 'Nenhuma OP com tempo apontado nesse dia.'));
-      else {
-        const W = Math.max(720, box.clientWidth || 900), LW = 270, RW = 300, RH = 34, TOP = 22;
-        let y = TOP; const rowsY = []; let lastL = null;
-        for (const o of ops) { if (o.linha !== lastL) { if (lastL !== null) y += 10; rowsY.push({ head: true, linha: o.linha, y }); y += 22; lastL = o.linha; } rowsY.push({ o, y }); y += RH; }
-        const H = y + 8, mx = d3.max(ops, (o) => Math.max(o.aloc, o.gasto)) || 1;
-        const x = d3.scaleLinear().domain([0, mx]).nice().range([LW, W - RW]);
-        const svg = d3.select(box).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Deveria levar e levou por OP no dia ' + dBR(want));
-        const step = mx > 600 ? 120 : mx > 240 ? 60 : mx > 90 ? 30 : 15;
-        for (let t = 0; t <= x.domain()[1]; t += step) { svg.append('line').attr('x1', x(t)).attr('x2', x(t)).attr('y1', TOP - 6).attr('y2', H - 4).attr('stroke', '#24242d'); svg.append('text').attr('class', 'mu').attr('x', x(t)).attr('y', TOP - 10).attr('text-anchor', 'middle').text(hmS(t)); }
-        for (const it of rowsY) {
-          if (it.head) { svg.append('text').attr('x', 4).attr('y', it.y + 14).attr('font-weight', 700).text(L2(it.linha)); continue; }
-          const o = it.o, g = svg.append('g').attr('class', 'row').style('cursor', 'pointer');
-          const d = o.gasto - o.aloc, ratio = o.aloc ? o.gasto / o.aloc : 9;
-          const col = !o.aloc ? 'var(--muted)' : ratio <= 1 ? 'var(--green)' : ratio <= 1.1 ? 'var(--orange)' : 'var(--red)';
-          g.append('rect').attr('class', 'bg').attr('x', 0).attr('y', it.y).attr('width', W).attr('height', RH - 4).attr('fill', 'transparent').attr('rx', 6);
-          g.append('text').attr('x', 14).attr('y', it.y + 13).text((o.cod_pa || '—') + ' · ' + fmt(o.real) + ' pç');
-          g.append('text').attr('class', 'mu').attr('x', 14).attr('y', it.y + 26).text([(o.inicio ? o.inicio + (o.fim ? '–' + o.fim : '') : ''), (o.produto || '').slice(0, 22)].filter(Boolean).join(' · '));
-          g.append('rect').attr('x', LW).attr('y', it.y + 4).attr('height', 9).attr('rx', 3).attr('width', Math.max(1, x(o.aloc) - LW)).attr('fill', 'var(--blue)');
-          g.append('rect').attr('x', LW).attr('y', it.y + 16).attr('height', 9).attr('rx', 3).attr('width', Math.max(1, x(o.gasto) - LW)).attr('fill', col);
-          const big = o.aloc > 0 && d >= 30 && ratio > 1.1;
-          const t1 = !o.aloc ? 'sem tempo planejado' : d > 0 ? '+' + hmS(d) + ' além do previsto' : d < 0 ? hmS(-d) + ' antes do previsto' : 'no tempo';
-          g.append('text').attr('class', !o.aloc ? 'mu' : d > 0 ? (ratio > 1.1 ? 'bad' : 'warn') : 'ok').attr('x', W - RW + 12).attr('y', it.y + 13).attr('font-weight', 600).text(hmS(o.aloc) + ' → ' + hmS(o.gasto) + ' · ' + t1);
-          const mot = o.obs || '';
-          if (big || mot) g.append('text').attr('class', mot ? 'mu' : 'warn').attr('x', W - RW + 12).attr('y', it.y + 27).text(mot ? 'Obs.: ' + mot.slice(0, 40) : '⚠ Motivo da parada não informado');
-          g.append('title').text('OP ' + (o.op || '—') + ' · ' + (o.cod_pa || '') + ' ' + (o.produto || '') + '\nDeveria levar ' + hmS(o.aloc) + ' · levou ' + hmS(o.gasto) + (o.aloc ? ' (' + pct(o.gasto / o.aloc * 100) + ' do previsto)' : '') + (mot ? '\nObs.: ' + mot : ''));
-          g.on('click', () => { const lo = today.find((z) => z.linha === o.linha); if (lo) openOps(lo); });
-        }
-      }
-    }
-    // 2. mesmo produto em linhas diferentes
+    // 1-3. cartões, para onde foi o tempo, OPs (perso/aval.js)
+{ const hj = new Date(); const hoje = hj.getFullYear() + '-' + String(hj.getMonth() + 1).padStart(2, '0') + '-' + String(hj.getDate()).padStart(2, '0');
+const abre = (l) => openDetail({ tile: null, title: L2(l) + ' · ' + (d0 === d1 ? dBR(d0) : dBR(d0) + ' a ' + dBR(d1v)), eyebrow: d0 === d1 ? dBR(d0) : 'período', pred: (r) => m(r) && String(r.linha) === String(l), inP: (r) => r.data >= d0 && r.data <= d1, prev: null, tab: 'ops' });
+if (window.WDAV) WDAV({ D, d0, d1, JOR, hoje, PAR: PAR, box: { cards: el('av-cards'), g1: el('av-g1'), leg1: el('av-leg1'), g2: el('av-graf') }, h: { mk, fmt, hmS, L2, dBR, tipFor, showTip, abre } }); }
+// 2. mesmo produto em linhas diferentes
     const mesmo = el('av-mesmo'); mesmo.replaceChildren();
     const byCod = new Map(); for (const o of today) for (const x of o.prod.values()) { if (!x.real) continue; if (!byCod.has(x.cod)) byCod.set(x.cod, []); byCod.get(x.cod).push({ o, x }); }
     const shared = [...byCod.entries()].filter(([, v]) => v.length > 1).sort((a, b) => d3.sum(b[1], (y) => y.x.real) - d3.sum(a[1], (y) => y.x.real));
@@ -2113,7 +2306,7 @@ html,body{margin:0;background:#0b0b0f;}
     const N = Number(avN.value) || 15, cols = dates.filter((d) => d <= want).slice(-N);
     const thead = document.querySelector('#av-map thead'), tbody = document.querySelector('#av-map tbody');
     const thr = mk('tr'); thr.appendChild(mk('th', '', 'Linha'));
-    for (const d of cols) { const th = mk('th', 'n' + (d === want ? ' sel' : ''), dBR(d).slice(0, 5)); th.style.cursor = 'pointer'; th.addEventListener('click', () => { avDia.value = d; drawAll(); }); thr.appendChild(th); }
+    for (const d of cols) { const th = mk('th', 'n' + (d === want ? ' sel' : ''), dBR(d).slice(0, 5)); th.style.cursor = 'pointer'; th.addEventListener('click', () => { avModo.value = 'dia'; avDia.value = d; drawAll(); }); thr.appendChild(th); }
     thr.appendChild(mk('th', 'n', 'Total'));
     thead.replaceChildren(thr); tbody.replaceChildren();
     for (const l of lines) {
@@ -2123,7 +2316,7 @@ html,body{margin:0;background:#0b0b0f;}
         if (!o) { tr.appendChild(td); continue; }
         tot += o.ganho; td.classList.add(gcls(o.ganho)); td.textContent = hmS(o.ganho, true);
         td.title = L2(l) + ' · ' + dBR(d) + '\nFeito ' + fmt(o.real) + ' de ' + fmt(o.prog) + ' · deveria levar ' + hmS(o.aloc) + ' · levou ' + hmS(o.gasto) + '\n' + fmt(Math.round(o.ph)) + ' peças/hora · produtos: ' + [...o.prod.keys()].join(', ');
-        td.style.cursor = 'pointer'; td.addEventListener('click', () => { avDia.value = d; drawAll(); }); tr.appendChild(td);
+        td.style.cursor = 'pointer'; td.addEventListener('click', () => { avModo.value = 'dia'; avDia.value = d; drawAll(); }); tr.appendChild(td);
       }
       tr.appendChild(mk('td', 'n tt ' + gcls(tot), hmS(tot, true))); tbody.appendChild(tr);
     }
