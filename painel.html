@@ -65,7 +65,7 @@ html,body{margin:0;background:#0b0b0f;}
   var run = function(){ fns.forEach(function(f){ try { f(); } catch (e) { console.error(e); } }); };
   window.dash = {
     loader: function(){}, calc: function(){}, draw: function(){},
-    data: function(id){ var d = D[id]; if (id === 'apont' && d) d = apMerge(d); return d ? { status:'ok', data:d, columns: d.length ? Object.keys(d[0]) : [] } : { status:'missing', data:[] }; },
+    data: function(id){ var d = D[id]; if (id === 'apont' && d) d = apMerge(d); if (id === 'producao' && d) d = prMerge(d); return d ? { status:'ok', data:d, columns: d.length ? Object.keys(d[0]) : [] } : { status:'missing', data:[] }; },
     onData: function(f){ fns.push(f); f(); },
     params: function(){ return Object.assign({}, P); },
     setParams: function(o){ Object.assign(P, o); run(); },
@@ -91,6 +91,26 @@ html,body{margin:0;background:#0b0b0f;}
     });
     mOut = extra.length ? base.concat(extra) : base;
     return mOut;
+  }
+  // produção: OPs concluídas no Menu gerencial que ainda não estão na planilha entram na hora
+  // (personalizado em Personalizado, normal em Normal); quando a planilha traz a mesma produção (dia, linha e código), vale a planilha
+  var pRef = null, pVer = -1, pOut = null;
+  function prMerge(base){
+    var L = window.WD_LANC || [], v = window.WD_LANC_VER || 0;
+    if (base === pRef && v === pVer) return pOut;
+    pRef = base; pVer = v;
+    if (!L.length) { pOut = base; return pOut; }
+    var tem = {}, fab = {}; base.forEach(function(r){ if ((Number(r.qtd_real) || 0) > 0) tem[r.data + '|' + Number(r.linha) + '|' + String(r.cod_pa)] = 1; if (r.fabricante) fab[String(r.cod_pa)] = r.fabricante; });
+    var extra = [], n = base.length;
+    L.forEach(function(l){
+      var cod = String(l.cod || '').trim(), q = Math.max(0, (Number(l.qtd) || 0) - (Number(l.sem) || 0)), dt = String(l.data || '');
+      if (!l.fim || !q || !/^\d{4}-\d{2}-\d{2}$/.test(dt) || tem[dt + '|' + Number(l.linha) + '|' + cod]) return;
+      var f = fab[cod] || '', marca = (f.split(/\s+-\s+/)[0] || '').trim() || 'OUTROS';
+      if (l.pers) { if (!/PERSONALIZ/i.test(f)) f = marca + ' - PERSONALIZADO'; } else if (!f) f = 'OUTROS - NORMAL';
+      extra.push({ id: ++n, data: dt, ano: Number(dt.slice(0, 4)), mes: Number(dt.slice(5, 7)), linha: String(Number(l.linha)), cod_pa: cod, produto: l.desc || '', fabricante: f, fab_planilha: f, qtd_prevista: 0, qtd_real: q, pedido: String(l.ped || '').trim() || 'ESTOQUE', lanc: 1 });
+    });
+    pOut = extra.length ? base.concat(extra) : base;
+    return pOut;
   }
   var t; window.addEventListener('resize', function(){ clearTimeout(t); t = setTimeout(run, 200); });
 })();
