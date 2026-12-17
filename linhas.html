@@ -427,7 +427,7 @@ body.tv.tv-c4 .tv-ano { display: block; animation: tvIn .8s ease both; margin-to
 .par .est.comlogo .trilha { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .est.comlogo .trilha { animation: none; } }
 </style>
-<script>window.WD_VER='2026-12-16-ano5';</script>
+<script>window.WD_VER='2026-12-17-vivo';</script>
 </head>
 <body>
 <div class="box" id="login">
@@ -655,6 +655,19 @@ body.tv.tv-c4 .tv-ano { display: block; animation: tvIn .8s ease both; margin-to
       } else if (y === ano - 1) {
         out.ant += q; out.antFab[f] = (out.antFab[f] || 0) + q; if (String(r.data).slice(5) <= hj) out.antAte += q;
       }
+    });
+    // lançamentos do Menu gerencial já concluídos que ainda não estão na planilha: somam na hora
+    var naPlan = {}, fabCod = {};
+    ((D && D.producao) || []).forEach(function(r){ if ((Number(r.qtd_real) || 0) > 0) naPlan[r.data + '|' + Number(r.linha) + '|' + String(r.cod_pa)] = 1; if (r.fabricante) fabCod[String(r.cod_pa)] = r.fabricante; });
+    out.vivo = 0;
+    (LC || []).forEach(function(l){
+      var y = Number(String(l.data).slice(0, 4)), cod = String(l.cod || '').trim(), q = Math.max(0, (Number(l.qtd) || 0) - (Number(l.sem) || 0));
+      if (y !== ano || !l.fim || !q || naPlan[l.data + '|' + Number(l.linha) + '|' + cod]) return;
+      var fb = fabCod[cod] || '', f = fb ? nomeFab(fb) : 'Outros', t = l.pers ? 'Personalizado' : tipo(fb);
+      out.real += q; out.tipo[t] += q; out.vivo += q;
+      var m = Number(String(l.data).slice(5, 7)); out.mesT[m] = out.mesT[m] || { Personalizado: 0, Normal: 0, Kit: 0, real: 0, prev: 0 }; out.mesT[m][t] += q; out.mesT[m].real += q;
+      var o = out.fab[f] || (out.fab[f] = { Personalizado: 0, Normal: 0, Kit: 0, tot: 0 }); o[t] += q; o.tot += q;
+      var pd = String(l.ped || '').trim(); if (/^\d/.test(pd)) out.peds[t][pd] = 1;
     });
     out.fabs = Object.keys(out.fab).map(function(k){ return { nome: k, Personalizado: out.fab[k].Personalizado, Normal: out.fab[k].Normal, Kit: out.fab[k].Kit, tot: out.fab[k].tot, ant: out.antFab[k] || 0 }; }).filter(function(x){ return x.tot > 0; }).sort(function(a, b){ return b.tot - a.tot; });
     out.nPed = { Personalizado: Object.keys(out.peds.Personalizado).length, Normal: Object.keys(out.peds.Normal).length, Kit: Object.keys(out.peds.Kit).length };
@@ -1649,7 +1662,7 @@ window.WDCX = function(est, x, sg, ip){
     var A = window.WDANO ? window.WDANO() : null; if (!A) return;
     var pc = function(v){ return v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%'; };
     var cmp = A.antAte ? (A.real / A.antAte - 1) * 100 : null;
-    var hd = el('div', '', 'mh'); hd.append(el('h2', '', '', '📦 Produção de ' + A.ano), el('span', '', 'per', 'peças produzidas no ano · atualiza sozinho'));
+    var hd = el('div', '', 'mh'); hd.append(el('h2', '', '', '📦 Produção de ' + A.ano), el('span', '', 'per', A.vivo ? 'peças produzidas no ano · +' + nf.format(A.vivo) + ' lançadas no Menu gerencial ainda não estão na planilha' : 'peças produzidas no ano · atualiza sozinho'));
     if (cmp != null) hd.appendChild(el('span', '', 'cmp ' + (cmp >= 0 ? 'up' : 'dn'), (cmp >= 0 ? '▲ ' : '▼ ') + pc(Math.abs(cmp)) + ' sobre ' + (A.ano - 1) + ' no mesmo período'));
     box.appendChild(hd);
     var meses = []; for (var m = 1; m <= 12; m++) if (A.mesT[m]) meses.push(A.mesT[m]);
