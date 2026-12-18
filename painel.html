@@ -959,7 +959,8 @@ html,body{margin:0;background:#0b0b0f;}
 .av-pill{margin-left:auto;font-weight:700;font-size:13px;padding:3px 10px;border-radius:999px;background:#22222b}
 .av-pill.ok{color:var(--green)}.av-pill.warn{color:var(--yellow)}.av-pill.bad{color:var(--bad)}
 .av-kp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.av-kp div{display:grid;gap:2px;font-size:11px;color:var(--muted)}.av-kp b{font-size:17px;color:var(--fg);font-variant-numeric:tabular-nums}
+.av-kp div{display:grid;gap:2px;font-size:11px;color:var(--muted)}.av-tm{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#15151b;border-radius:8px;padding:7px 10px}.av-tm div{display:grid;gap:1px;font-size:11px;color:var(--muted)}.av-tm b{font-size:15px;color:var(--fg);font-variant-numeric:tabular-nums}.av-tm b.up{color:var(--green)}.av-tm b.dn{color:var(--bad)}
+.av-kp b{font-size:17px;color:var(--fg);font-variant-numeric:tabular-nums}
 .av-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#22222b}.av-bar i{display:block;height:100%}
 .av-ls{display:grid;gap:3px;font-size:12px}.av-ls div{display:flex;gap:7px;align-items:baseline}
 .av-ls i{width:9px;height:9px;border-radius:2px;flex:none;transform:translateY(1px)}.av-ls span:last-child{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600}
@@ -1075,7 +1076,10 @@ html,body{margin:0;background:#0b0b0f;}
         why.appendChild(ol);
       }
       const pl = [...t.prod.values()].filter((p) => p.real > 0).sort((a, b) => b.real - a.real), pr = mk('div', 'av-pr', 'Produtos: ' + (pl.slice(0, 6).map((p) => p.cod + ' (' + fmt(p.real) + ')').join(' · ') || '—') + (pl.length > 6 ? ' · e mais ' + (pl.length - 6) : ''));
-      card.append(hd, kp, bar, ls, why, pr);
+      const tmx = mk('div', 'av-tm'), dd = t.aloc - t.gasto;
+      [['Deveria levar', hmS(t.aloc), ''], ['Levou', hmS(t.gasto), ''], [dd >= 0 ? 'Ganhou' : 'Perdeu', hmS(dd, true), dd >= 0 ? 'up' : 'dn']].forEach(([a, v, c]) => { const d = mk('div'); d.append(document.createTextNode(a), mk('b', c, v)); tmx.appendChild(d); });
+      tmx.title = 'Deveria levar = tempo padrão (takt × peças) das OPs feitas · Levou = tempo real das OPs (fim − início)';
+      card.append(hd, kp, tmx, bar, ls, why, pr);
       if (t.semHora) card.appendChild(mk('div', 'av-aviso', '⚠ ' + t.semHora + ' OP(s) sem horário de início/fim: contei no tempo padrão.'));
       if (t.abertas) card.appendChild(mk('div', 'av-aviso', '⚠ ' + t.abertas + ' parada(s) sem horário de retorno não entraram na conta.'));
       card.addEventListener('click', () => E.h.abre(l));
