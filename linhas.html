@@ -427,7 +427,7 @@ body.tv.tv-c4 .tv-ano { display: block; animation: tvIn .8s ease both; margin-to
 .par .est.comlogo .trilha { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .est.comlogo .trilha { animation: none; } }
 </style>
-<script>window.WD_VER='2026-12-17-vivo';</script>
+<script>window.WD_VER='2026-12-21-fut';</script>
 </head>
 <body>
 <div class="box" id="login">
@@ -733,13 +733,19 @@ body.tv.tv-c4 .tv-ano { display: block; animation: tvIn .8s ease both; margin-to
     var q = $('lc-op').value.trim().toLowerCase(), li = $('lc-lin').value, tp = $('lc-tp').value;
     var feitoQ = {}; LC.forEach(function(r){ if (!r.fim) return; var k0 = r.data + '|' + Number(r.linha) + '|' + String(r.op).trim(); feitoQ[k0] = (feitoQ[k0] || 0) + Math.max(0, (Number(r.qtd) || 0) - (Number(r.sem) || 0)); });
     var agora = {}; DATA.forEach(function(x){ if (x.data === h) agora[Number(x.linha) + '|' + String(x.op).trim()] = 1; });
+    var prodQ = {}; (D.producao || []).forEach(function(r){ var qr = Number(r.qtd_real) || 0; if (qr > 0) { var kk = r.data + '|' + Number(r.linha) + '|' + String(r.cod_pa) + '|' + String(r.pedido || '').trim(); prodQ[kk] = (prodQ[kk] || 0) + qr; } });
+    var feitoC = {}; LC.forEach(function(r){ if (!r.fim) return; var kk = r.data + '|' + Number(r.linha) + '|' + String(r.cod || '').trim() + '|' + String(r.ped || '').trim(); feitoC[kk] = (feitoC[kk] || 0) + Math.max(0, (Number(r.qtd) || 0) - (Number(r.sem) || 0)); });
+    var agoraC = {}; DATA.forEach(function(x){ if (x.data === h) agoraC[Number(x.linha) + '|' + String(x.cod || '').trim()] = 1; });
     var vistos = {}, F = [];
     (D.apont || []).slice().sort(function(a, b){ return Number(a.id) - Number(b.id); }).forEach(function(r){
       if (!r.data || r.data < h || r.fim) return;
       var op = String(r.op || '').trim(), lin = Number(r.linha); if (!op && !r.cod_pa) return;
       var k = r.data + '|' + lin + '|' + op, q0 = Number(r.qtd_prog) || 0, kq = k + '|' + q0; if (vistos[kq]) return; vistos[kq] = 1;
-      if (feitoQ[k] > 0) { if (feitoQ[k] >= q0) { feitoQ[k] -= q0; return; } r = Object.assign({}, r, { qtd_prog: q0 - feitoQ[k] }); feitoQ[k] = 0; }
+      var semNum = !/^\d{6,}$/.test(op), kc = r.data + '|' + lin + '|' + String(r.cod_pa) + '|' + String(r.pedido || '').trim();
+      var fq = Math.max(feitoQ[k] || 0, semNum ? (feitoC[kc] || 0) : 0), pq = prodQ[kc] || 0, done = Math.max(fq, pq);
+      if (done > 0) { var u = Math.min(done, q0); feitoQ[k] = Math.max(0, (feitoQ[k] || 0) - u); if (semNum) feitoC[kc] = Math.max(0, (feitoC[kc] || 0) - u); prodQ[kc] = Math.max(0, pq - u); if (done >= q0) return; r = Object.assign({}, r, { qtd_prog: q0 - done }); }
       if (r.data === h && agora[lin + '|' + op]) { delete agora[lin + '|' + op]; return; }
+      if (r.data === h && semNum && agoraC[lin + '|' + String(r.cod_pa)]) { delete agoraC[lin + '|' + String(r.cod_pa)]; return; }
       F.push({ r: r, lin: lin, k: lin + '|' + op + '|' + (Number(r.qtd_prog) || 0), prev: (Number(r.qtd_prog) || 0) * (Number(r.takt_s) || 0) / 60 });
     });
     // fila de cada linha: termina a OP em produção e depois segue a programação na ordem

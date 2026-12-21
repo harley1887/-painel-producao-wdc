@@ -2900,13 +2900,21 @@ if (window.WDAV) WDAV({ D, d0, d1, JOR, hoje, PAR: PAR, box: { cards: el('av-car
     // peças já feitas por OP (lançamentos salvos): a OP quebrada em várias linhas só some a parte já produzida
     const feitoQ = {}; (S.rows || []).filter((r) => r.fim).forEach((r) => { const k = r.data + '|' + Number(r.linha) + '|' + String(r.op || '').trim(); feitoQ[k] = (feitoQ[k] || 0) + Math.max(0, (Number(r.qtd) || 0) - (Number(r.sem) || 0)); });
     const agora = new Set((window.WD_AND || []).filter((x) => x.data === h).map((x) => Number(x.linha) + '|' + String(x.op || '').trim()));
+    // a OP também sai quando a aba Produção já tem a quantidade real (mesmo dia, linha, código e pedido),
+    // ou, se a coluna OP não tem número, quando o Menu gerencial salvou a mesma linha, código e pedido
+    const prodQ = {}; (D.producao || []).forEach((r) => { const qr = Number(r.qtd_real) || 0; if (qr > 0) { const kk = r.data + '|' + Number(r.linha) + '|' + String(r.cod_pa) + '|' + String(r.pedido || '').trim(); prodQ[kk] = (prodQ[kk] || 0) + qr; } });
+    const feitoC = {}; (S.rows || []).filter((r) => r.fim).forEach((r) => { const kk = r.data + '|' + Number(r.linha) + '|' + String(r.cod || '').trim() + '|' + String(r.ped || '').trim(); feitoC[kk] = (feitoC[kk] || 0) + Math.max(0, (Number(r.qtd) || 0) - (Number(r.sem) || 0)); });
+    const agoraC = new Set((window.WD_AND || []).filter((x) => x.data === h).map((x) => Number(x.linha) + '|' + String(x.cod || '').trim()));
     const vistos = new Set(), F = [];
     [...D.apont].sort((a, b) => Number(a.id) - Number(b.id)).forEach((r) => {
       if (!r.data || r.data < h || r.fim) return; const op = String(r.op || '').trim(), lin = Number(r.linha); if (!op && !r.cod_pa) return;
       const k = r.data + '|' + lin + '|' + op, q0 = Number(r.qtd_prog) || 0, kq = k + '|' + q0;
       if (vistos.has(kq)) return; vistos.add(kq);
-      if (feitoQ[k] > 0) { if (feitoQ[k] >= q0) { feitoQ[k] -= q0; return; } r = Object.assign({}, r, { qtd_prog: q0 - feitoQ[k] }); feitoQ[k] = 0; }
+      const semNum = !/^\d{6,}$/.test(op), kc = r.data + '|' + lin + '|' + String(r.cod_pa) + '|' + String(r.pedido || '').trim();
+      const fq = Math.max(feitoQ[k] || 0, semNum ? (feitoC[kc] || 0) : 0), pq = prodQ[kc] || 0, done = Math.max(fq, pq);
+      if (done > 0) { const u = Math.min(done, q0); feitoQ[k] = Math.max(0, (feitoQ[k] || 0) - u); if (semNum) feitoC[kc] = Math.max(0, (feitoC[kc] || 0) - u); prodQ[kc] = Math.max(0, pq - u); if (done >= q0) return; r = Object.assign({}, r, { qtd_prog: q0 - done }); }
       if (r.data === h && agora.has(lin + '|' + op)) { agora.delete(lin + '|' + op); return; }
+      if (r.data === h && semNum && agoraC.has(lin + '|' + String(r.cod_pa))) { agoraC.delete(lin + '|' + String(r.cod_pa)); return; }
       F.push({ r, lin, k: lin + '|' + op + '|' + q0, prev: (Number(r.qtd_prog) || 0) * (Number(r.takt_s) || 0) / 60 });
     });
     const now = new Date(), nm = now.getHours() * 60 + now.getMinutes(), cur = {};
